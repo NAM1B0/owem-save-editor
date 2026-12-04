@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>守望电竞经理 · 存档编辑器</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<header class="mast">
+  <div class="frame mast-row">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 50 50" aria-hidden="true"><path fill="#223750" d="M7 2h37a4 4 0 0 1 4 4v28L34 48H6a4 4 0 0 1-4-4V7z"/><path fill="#ffb545" d="M13 11h23l-4 6H9zm21 9h6L24 40h-7z"/><path fill="#fff" d="M12 20h16l-4 6H9zm-1 9h10l-4 6H8z"/></svg>
+      <div><div class="brand-game">守望电竞经理</div><h1>存档编辑器</h1></div>
+    </div>
+    <span class="local-label"><span class="local-dot"></span>本地运行</span>
+  </div>
+</header>
+<main class="frame">
+  <section class="console" aria-labelledby="code-label" id="console">
+    <div class="terminal">
+      <div class="terminal-heading"><label for="save-code" id="code-label">存档码</label><span class="code-state" id="code-state">等待导入</span></div>
+      <textarea id="save-code" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="feedback" placeholder="在这里粘贴以 OWEM1. 开头的存档码"></textarea>
+      <div class="commands">
+        <button type="button" class="button primary" id="import" data-icon="in">导入存档</button>
+        <button type="button" class="button solid" id="export" data-icon="out" disabled>导出存档码</button>
+        <button type="button" class="button subtle" id="copy" data-icon="copy" disabled>全选复制</button>
+        <div class="download">
+          <button type="button" class="button subtle" id="download" data-icon="download" disabled aria-expanded="false" aria-controls="formats">下载文件 <span class="chevron">▾</span></button>
+          <div class="format-menu" id="formats" hidden>
+            <button type="button" id="save-txt">文本文件 <b>.txt</b></button>
+            <button type="button" id="save-docx">Word 文档 <b>.docx</b></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="squad-art" aria-hidden="true"><div class="slice slice-a"><img id="cover-winston" alt=""></div><div class="slice slice-b"><img id="cover-tracer" alt=""></div><div class="slice slice-c"><img id="cover-kiriko" alt=""></div></div>
+  </section>
+  <div id="feedback" role="status" aria-live="polite"></div>
+  <nav class="tab-bar" role="tablist" aria-label="修改页面">
+    <button type="button" id="tab-basic" role="tab" aria-controls="panel" aria-selected="true" data-page="basic" data-icon="sliders">基础修改</button>
+    <button type="button" id="tab-advanced" role="tab" aria-controls="panel" aria-selected="false" tabindex="-1" data-page="advanced" data-icon="card">进阶修改</button>
+    <button type="button" id="tab-heroes" role="tab" aria-controls="panel" aria-selected="false" tabindex="-1" data-page="heroes" data-icon="target">英雄熟练度</button>
+  </nav>
+  <section id="panel" role="tabpanel" aria-labelledby="tab-basic">
+    <div class="page-heading"><div><h2 id="page-title">基础修改</h2><p id="page-desc">只修改基础数值</p></div><div class="club-summary" id="club-summary"></div></div>
+    <div id="editor"></div>
+  </section>
+  <div class="endbar"><span>数字输入后按 Enter 或离开输入框即可应用。</span><a href="#console" data-icon="up">返回存档码</a></div>
+</main>
+<dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title"></h2><button type="button" id="close-help" aria-label="关闭说明" class="close" data-icon="close"></button></div><div id="help-body"></div></dialog>
+<script>/*__PAKO__*/</script>
+<script>const HERO_CATALOG=/*__HEROES__*/;</script>
+<script>/*__CODEC__*/</script>
+<script>/*__MODEL__*/</script>
+<script>/*__UI__*/</script>
+</body></html>
