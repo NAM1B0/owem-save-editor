@@ -31,6 +31,42 @@ python 存档编辑器源码/build.py
 
 输出为 `守望电竞经理_存档编辑器.html`。构建使用 Python 标准库，压缩库和头像素材已包含在仓库中。
 
+## 构建 iOS 版
+
+[iOS 源码](iOS存档编辑器/)包含 UIKit 应用入口、手机编辑界面、IPA 构建脚本和校验脚本。iOS 版复用仓库里的存档编解码器和游戏数据模型。
+
+### macOS
+
+安装包含 iOS SDK 的 [Xcode](https://developer.apple.com/xcode/) 和 Python 3。在仓库根目录执行以下命令。脚本会调用 Xcode 工具链生成 arm64 真机 IPA，并作临时签名。
+
+```sh
+xcrun --sdk iphoneos --show-sdk-path
+python3 -m venv .venv
+.venv/bin/python -m pip install Pillow
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.0.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.0.ipa
+```
+
+### Windows 交叉构建
+
+准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。正式版使用 iPhoneOS 16.4 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
+
+在仓库根目录运行下面的 PowerShell 命令，将工具和 SDK 路径改为本机实际路径。如果 LLVM 构建依赖额外的 DLL，也要让系统能找到这些 DLL。
+
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install Pillow
+& .\.venv\Scripts\python.exe iOS存档编辑器/build_ios.py `
+  --sdk "C:\toolchains\iPhoneOS.sdk" `
+  --zig "C:\toolchains\zig\zig.exe" `
+  --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
+  --rcodesign "C:\toolchains\rcodesign.exe" `
+  --out owem-save-editor-ios-1.0.0.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.0.ipa
+```
+
+生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。
+
 ## 许可与素材
 
 本项目原创代码采用 [MIT 许可证](LICENSE)。第三方压缩库和英雄美术的归属及适用范围见[第三方说明](THIRD_PARTY_NOTICES.md)。
