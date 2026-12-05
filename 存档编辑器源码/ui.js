@@ -658,7 +658,7 @@
             id: 'hero-' + pl.id + '-' + id,
             label: pl.name + ' ' + name,
             digits: 14,
-            max: 999,
+            max: 99,
             path: pp(pl.id, 'heroes', id),
             compact: true
           })

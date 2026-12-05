@@ -258,7 +258,7 @@ window.OWMobile = (() => {
     const all=game.heroIds(pl);
     for(const id of all){
       const hero=ArchiveCodec.own(HERO_CATALOG,id)?HERO_CATALOG[id]:null;
-      field(list,{id:'hero-'+id,label:hero?.name||id,path:pp(pl.id,'heroes',id),digits:14,max:999,hero,heroRow:true});
+      field(list,{id:'hero-'+id,label:hero?.name||id,path:pp(pl.id,'heroes',id),digits:14,max:99,hero,heroRow:true});
       list.lastChild.dataset.search=(id+' '+(hero?.name||'')).toLowerCase();
     }
     const none=el('p','nosquad','没有匹配的英雄。');root.append(none);
