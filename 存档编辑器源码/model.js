@@ -113,8 +113,9 @@ const EditorModel = (() => {
     return (match && match[1].trim()) || (ArchiveCodec.own(knownNames, id) && knownNames[id]) || id;
   }
   class GameSave {
-    constructor(doc) {
+    constructor(doc, maxPotential = 9999) {
       this.doc = doc;
+      this.maxPotential = maxPotential;
       const s = doc.data?.state;
       if (
         !isRecord(s?.club) ||
@@ -241,7 +242,7 @@ const EditorModel = (() => {
       }
       const desired = manual ?? this.doc.original(path) ?? '0';
       const floor = this.weighted(pl)?.min ?? 0;
-      if (floor > 9999) {
+      if (floor > this.maxPotential) {
         this.potentialConflicts.add(pl.id);
         return;
       }

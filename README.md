@@ -5,7 +5,7 @@
 ## 下载与使用
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
-- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS IPA](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor-ios-1.0.0.ipa)
+- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.1/owem-save-editor-ios-1.0.1.ipa)
 
 ## 离线使用与网络权限
 
@@ -43,8 +43,8 @@ python 存档编辑器源码/build.py
 xcrun --sdk iphoneos --show-sdk-path
 python3 -m venv .venv
 .venv/bin/python -m pip install Pillow
-.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.0.ipa
-.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.0.ipa
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.1.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.1.ipa
 ```
 
 ### Windows 交叉构建
@@ -61,8 +61,8 @@ python -m venv .venv
   --zig "C:\toolchains\zig\zig.exe" `
   --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
   --rcodesign "C:\toolchains\rcodesign.exe" `
-  --out owem-save-editor-ios-1.0.0.ipa
-& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.0.ipa
+  --out owem-save-editor-ios-1.0.1.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.1.ipa
 ```
 
 生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。

@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const maxAbility = 99;
   const R = EditorModel,
     cp = R.clubPath,
     pp = R.playerPath;
@@ -258,7 +259,7 @@
     const previewInput = (event) => {
       typing = true;
       const min = minimum();
-      // A valid potential such as 120 can start below a floor of 97. Continue
+      // A valid potential such as 98 can start below a floor of 97. Continue
       // sequential typing from the user's prefix while displaying the floor.
       if (
         belowMinDraft !== null &&
@@ -313,6 +314,17 @@
     range.addEventListener('input', () => {
       const value = range.value;
       commit(R.normalize(value, digits, minimum(), cfg.max) ?? value);
+    });
+    // Old saves can already place the thumb at its upper stop without firing input.
+    const applyUpperEnd = () => {
+      if (!game || range.disabled || range.value !== range.max) return;
+      const stored = R.parts(read());
+      if (stored && stored.n !== BigInt(cfg.max) * 10n ** BigInt(stored.scale)) commit(range.value);
+    };
+    range.addEventListener('pointerup', applyUpperEnd);
+    range.addEventListener('click', applyUpperEnd);
+    range.addEventListener('keyup', (e) => {
+      if (['End', 'ArrowRight', 'ArrowUp'].includes(e.key)) applyUpperEnd();
     });
     if (digits === 14) {
       range.addEventListener('keydown', (e) => {
@@ -370,11 +382,11 @@
     const resources = card('资金与训练物资', 'box', 'gold');
     const grid = sectionFields(resources.outer);
     grid.append(
-      field({ id: 'basic-cash', label: '资金（万）', path: cp('cash'), max: 99999999 }),
-      field({ id: 'basic-tp', label: '战术点', path: cp('tp'), max: 9999999 })
+      field({ id: 'basic-cash', label: '资金（万）', path: cp('cash'), max: 999999 }),
+      field({ id: 'basic-tp', label: '战术点', path: cp('tp'), max: 99999 })
     );
     for (const [key, name] of R.items)
-      grid.append(field({ id: 'item-' + key, label: name, path: cp('items', key), max: 999999 }));
+      grid.append(field({ id: 'item-' + key, label: name, path: cp('items', key), max: 9999 }));
     const maps = card('图池备战默契', 'map', 'teal');
     const mg = sectionFields(maps.outer, true);
     for (const [k, name] of R.modes)
@@ -501,7 +513,7 @@
           label: name,
           aria: (pl?.name || '') + name,
           digits: 2,
-          max: 9999,
+          max: maxAbility,
           disabled: !pl || !R.weights[pl.role],
           read: () => (pl ? game.number(pp(pl.id, 'attributes', k)) : '0'),
           write: (v) => game.setAttribute(pl, k, v)
@@ -513,7 +525,7 @@
         id: 'potential',
         label: '潜力',
         digits: 2,
-        max: 9999,
+        max: maxAbility,
         disabled: !pl || !R.weights[pl.role],
         min: () => (pl ? game.weighted(pl)?.min || 0 : 0),
         read: () => (pl ? game.number(pp(pl.id, 'potential')) : '0'),
@@ -529,7 +541,7 @@
       floorNote.textContent =
         n == null
           ? '潜力下限等于基础能力向上取整。'
-          : n > 9999
+          : n > maxAbility
             ? '基础能力超过可设置的潜力上限。请先调低能力。'
             : '当前潜力下限 ' + n + '。提高能力时，潜力不足会自动补足。';
     };
@@ -646,7 +658,7 @@
             id: 'hero-' + pl.id + '-' + id,
             label: pl.name + ' ' + name,
             digits: 14,
-            max: 99999,
+            max: 999,
             path: pp(pl.id, 'heroes', id),
             compact: true
           })
@@ -733,7 +745,7 @@
     try {
       await nextPaint();
       const doc = ArchiveCodec.unpack(input);
-      const next = new R.GameSave(doc);
+      const next = new R.GameSave(doc, maxAbility);
       importedLevelLabels = levelLabelsAtImport(next);
       game = next;
       displayCode(input.replace(/\s/g, ''));
@@ -757,7 +769,7 @@
         .filter((p) => game.potentialConflicts.has(p.id))
         .map((p) => p.name)
         .join('、');
-      say(names + ' 的加权能力仍超过 9999。请在进阶修改中降低能力，使其潜力下限回到可设置范围。', true);
+      say(names + ' 的加权能力仍超过 ' + maxAbility + '。请在进阶修改中降低能力，使其潜力下限回到可设置范围。', true);
       return;
     }
     busy = true;
@@ -768,7 +780,7 @@
       const json = game.doc.serialize();
       await nextPaint();
       const code = ArchiveCodec.pack(json);
-      const next = new R.GameSave(new ArchiveCodec.SourceJSON(json));
+      const next = new R.GameSave(new ArchiveCodec.SourceJSON(json), maxAbility);
       displayCode(code);
       lastAction = '已导出 · ' + numberLabel(code.length) + ' 字符';
       game = next;

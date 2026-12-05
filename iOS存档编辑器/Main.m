@@ -166,7 +166,7 @@ static NSString *OWContinuousCode(NSString *display) {
     UIStackView *actions = [UIStackView new];
     actions.axis = UILayoutConstraintAxisHorizontal;
     actions.spacing = 8;
-    actions.distribution = UIStackViewDistributionFillProportionally;
+    actions.distribution = self.exporting ? UIStackViewDistributionFillProportionally : UIStackViewDistributionFillEqually;
     if (self.exporting) {
         [actions addArrangedSubview:[self button:@"全选复制" symbol:@"doc.on.doc" action:@selector(copyCode)]];
         self.shareButton = [self button:@"分享文件" symbol:@"square.and.arrow.up" action:NULL];

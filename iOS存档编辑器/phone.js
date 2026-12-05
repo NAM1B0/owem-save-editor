@@ -2,6 +2,7 @@
 window.OWMobile = (() => {
   'use strict';
   const R = EditorModel, cp = R.clubPath, pp = R.playerPath;
+  const maxAbility = 99;
   const root = document.getElementById('screen');
   let game = null, token = '', section = 'basic', selected = '', search = '';
   let imported = null, watches = [], timer, touched = false;
@@ -32,7 +33,7 @@ window.OWMobile = (() => {
   }
   function persist() { if (game) send('draft', {draft: snapshot()}); }
   function load(code, id, draft, tab) {
-    const next = new R.GameSave(ArchiveCodec.unpack(code));
+    const next = new R.GameSave(ArchiveCodec.unpack(code), maxAbility);
     const base = {club: next.clubLevel(), buildings: new Map()};
     const jobs = next.jobs();
     for (const [k] of R.buildings) {
@@ -170,6 +171,16 @@ window.OWMobile = (() => {
     };
     rng.oninput=()=>commit(R.normalize(rng.value,digits,minimum(),cfg.max),false);
     rng.onchange=()=>{if(touched){touched=false;persist();}};
+    // An imported value above the limit already places the thumb at the end.
+    // Selecting that end can leave the native slider value unchanged.
+    const applyUpperEnd=()=>{
+      if(rng.value!==rng.max)return;
+      const stored=R.parts(read());
+      if(stored.n!==BigInt(cfg.max)*10n**BigInt(stored.scale))commit(rng.value,true);
+    };
+    rng.onpointerup=applyUpperEnd;
+    rng.onclick=applyUpperEnd;
+    rng.onkeyup=e=>{if(['End','ArrowRight','ArrowUp'].includes(e.key))applyUpperEnd();};
     if(digits===14) rng.onkeydown=e=>{
       const dir=['ArrowUp','ArrowRight'].includes(e.key)?1n:['ArrowLeft','ArrowDown'].includes(e.key)?-1n:0n;
       if(dir){e.preventDefault();commit(R.fixed((R.units(read(),14)||0n)+dir,14),true);}
@@ -195,9 +206,9 @@ window.OWMobile = (() => {
     root.append(el('p','section-note','只修改基础数值'));
     const grid=el('div','columns'); root.append(grid);
     const money=group(grid,'money','资金与训练物资',true);
-    field(money,{id:'cash',label:'资金（万）',path:cp('cash'),max:99999999});
-    field(money,{id:'tp',label:'战术点',path:cp('tp'),max:9999999});
-    for(const [id,name] of R.items)field(money,{id:'item-'+id,label:name,path:cp('items',id),max:999999});
+    field(money,{id:'cash',label:'资金（万）',path:cp('cash'),max:999999});
+    field(money,{id:'tp',label:'战术点',path:cp('tp'),max:99999});
+    for(const [id,name] of R.items)field(money,{id:'item-'+id,label:name,path:cp('items',id),max:9999});
     const maps=group(grid,'maps','图池备战默契');
     for(const [id,name] of R.modes)field(maps,{id:'map-'+id,label:name,path:game.mapPath(id),max:100,write:v=>game.setMap(id,v)});
     if(!game.state.club.mappool)maps.append(el('p','section-note','首次设置会建立五项默契，其余项从 0 开始。'));
@@ -228,12 +239,12 @@ window.OWMobile = (() => {
     rating.append(el('span','','加权基础能力'),number);root.append(rating);
     const grid=el('div','columns');root.append(grid);
     const a=group(grid,'attributes','六项能力',true);
-    for(const [k,name] of R.attrs)field(a,{id:'attr-'+k,label:name,path:pp(pl.id,'attributes',k),digits:2,max:9999,disabled:!R.weights[pl.role],write:v=>game.setAttribute(pl,k,v)});
+    for(const [k,name] of R.attrs)field(a,{id:'attr-'+k,label:name,path:pp(pl.id,'attributes',k),digits:2,max:maxAbility,disabled:!R.weights[pl.role],write:v=>game.setAttribute(pl,k,v)});
     const positions=Object.keys(R.weights);
     help(a,'查看六项能力权重',['能力',...positions.map(k=>R.roles[k])],
       R.attrs.map(([,name],i)=>[name,...positions.map(k=>R.weights[k][i]+'%')]),'按位置加权求和，权重由两期存档反推。');
     const life=group(grid,'life','潜力、疲劳与年龄',true);
-    field(life,{id:'potential',label:'潜力',path:pp(pl.id,'potential'),digits:2,max:9999,min:()=>game.weighted(pl)?.min||0,disabled:!R.weights[pl.role],write:v=>game.setPotential(pl,v),watch:true});
+    field(life,{id:'potential',label:'潜力',path:pp(pl.id,'potential'),digits:2,max:maxAbility,min:()=>game.weighted(pl)?.min||0,disabled:!R.weights[pl.role],write:v=>game.setPotential(pl,v),watch:true});
     const floor=el('p','caption');const upd=()=>{floor.textContent='当前潜力下限 '+(game.weighted(pl)?.min??'—')+'（加权能力向上取整）';};
     upd();watches.push(upd);life.append(floor);
     field(life,{id:'fatigue',label:'疲劳',path:pp(pl.id,'fatigue'),max:100});
@@ -247,7 +258,7 @@ window.OWMobile = (() => {
     const all=game.heroIds(pl);
     for(const id of all){
       const hero=ArchiveCodec.own(HERO_CATALOG,id)?HERO_CATALOG[id]:null;
-      field(list,{id:'hero-'+id,label:hero?.name||id,path:pp(pl.id,'heroes',id),digits:14,max:99999,hero,heroRow:true});
+      field(list,{id:'hero-'+id,label:hero?.name||id,path:pp(pl.id,'heroes',id),digits:14,max:999,hero,heroRow:true});
       list.lastChild.dataset.search=(id+' '+(hero?.name||'')).toLowerCase();
     }
     const none=el('p','nosquad','没有匹配的英雄。');root.append(none);
@@ -268,7 +279,7 @@ window.OWMobile = (() => {
   function exportSave() {
     finishInput();
     if(!game)throw Error('请先导入存档。');
-    if(game.potentialConflicts.size)throw Error('请先将所改选手的加权能力调到 9999 以内。');
+    if(game.potentialConflicts.size)throw Error('请先将所改选手的加权能力调到 '+maxAbility+' 以内。');
     return {code:ArchiveCodec.pack(game.doc.serialize()),...brief()};
   }
   function bytes(code,format) {
