@@ -13,7 +13,7 @@ typedef void (^OWResult)(id value, NSString *error);
 - (void)updateBar;
 @end
 
-@interface OWWorkspace : NSObject <WKNavigationDelegate, WKScriptMessageHandler>
+@interface OWWorkspace : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler>
 @property(nonatomic, strong) WKWebView *web;
 @property(nonatomic, weak) OWPane *pane;
 @property(nonatomic, strong) NSURL *entry;
@@ -183,13 +183,7 @@ static NSString *OWContinuousCode(NSString *display) {
         self.shareButton.showsMenuAsPrimaryAction = YES;
         [actions addArrangedSubview:self.shareButton];
     } else {
-        UIPasteControlConfiguration *conf = [UIPasteControlConfiguration new];
-        conf.displayMode = UIPasteControlDisplayModeIconAndLabel;
-        conf.cornerStyle = UIButtonConfigurationCornerStyleMedium;
-        UIPasteControl *paste = [[UIPasteControl alloc] initWithConfiguration:conf];
-        paste.target = self.input;
-        [paste.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
-        [actions addArrangedSubview:paste];
+        [actions addArrangedSubview:[self button:@"粘贴" symbol:@"doc.on.clipboard" action:@selector(pasteCode)]];
         [actions addArrangedSubview:[self button:@"选取 TXT" symbol:@"folder" action:@selector(pickFile)]];
     }
 
@@ -288,6 +282,22 @@ static NSString *OWContinuousCode(NSString *display) {
     view.selectedRange = NSMakeRange(start, end - start);
     self.replacingDisplayText = NO;
 }
+- (void)pasteCode {
+    NSString *text = UIPasteboard.generalPasteboard.string;
+    if (!text.length) {
+        self.status.text = @"未读到文本，请先复制存档码，或长按输入框粘贴。";
+        return;
+    }
+    NSString *current = self.input.text ?: @"";
+    NSRange range = self.input.selectedRange;
+    if (range.location > current.length || range.length > current.length - range.location)
+        range = NSMakeRange(current.length, 0);
+    NSString *result = [current stringByReplacingCharactersInRange:range withString:text];
+    NSUInteger caret = range.location + text.length;
+    self.input.text = OWDisplayCode(result, &caret);
+    self.input.selectedRange = NSMakeRange(caret, 0);
+    self.status.text = @"已粘贴，点右上角「导入」。";
+}
 - (void)importText {
     if (self.working) return;
     if (!self.input.text.length) { self.status.text = @"请先粘贴存档码或选择 TXT。"; return; }
@@ -349,6 +359,7 @@ static NSString *OWContinuousCode(NSString *display) {
         [configuration.userContentController addScriptMessageHandler:messages name:@"editor"];
         self.web = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
         self.web.navigationDelegate = self;
+        self.web.UIDelegate = self;
         self.web.opaque = NO; self.web.backgroundColor = UIColor.systemGroupedBackgroundColor;
         self.web.scrollView.backgroundColor = self.web.backgroundColor;
         self.web.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
@@ -438,6 +449,24 @@ static NSString *OWContinuousCode(NSString *display) {
         NSMutableDictionary *r=[self.record mutableCopy];r[@"draft"]=body[@"draft"];self.record=[r copy];
         [self writeRecord];
     }
+}
+- (void)webView:(WKWebView *)webView runJavaScriptConfirmPanelWithMessage:(NSString *)message
+   initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(BOOL))reply {
+    OWPane *pane = self.pane;
+    if (webView != self.web || !frame.isMainFrame || !pane.view.window ||
+        pane.tabBarController.presentedViewController || pane.presentedViewController) {
+        reply(NO);
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"确定要一键拉满吗？"
+        message:message preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertAction *cancel = [UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel
+        handler:^(UIAlertAction *action) { reply(NO); }];
+    [alert addAction:cancel];
+    [alert addAction:[UIAlertAction actionWithTitle:@"确认拉满" style:UIAlertActionStyleDestructive
+        handler:^(UIAlertAction *action) { reply(YES); }]];
+    alert.preferredAction = cancel;
+    [pane presentViewController:alert animated:YES completion:nil];
 }
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)a decisionHandler:(void (^)(WKNavigationActionPolicy))decision {
     NSURL *u=a.request.URL;

@@ -130,12 +130,12 @@ window.OWMobile = (() => {
     const read=()=>game.number(cfg.path);
     let typing=false, below=null;
     const refresh=()=>{
-      const min=minimum(); rng.min=String(Math.min(cfg.max,min));rng.max=String(cfg.max);
+      const min=minimum(); rng.min=String(cfg.sliderMin ?? Math.min(cfg.max,min));rng.max=String(cfg.max);
       input.disabled=rng.disabled=!!cfg.disabled||min>cfg.max;
       const raw=read(), n=R.units(raw,digits);
       if (!typing) input.value=n===null?'0':R.fixed(n,digits);
       if (cfg.heroRow) input.style.setProperty('--value-width',Math.min(20,Math.max(7,input.value.length))+'ch');
-      rng.value=raw;
+      rng.value=cfg.sliderMin === undefined ? raw : Math.max(Math.min(min,cfg.max),Number(raw));
     };
     const commit=(v,saveNow)=>{
       const min=minimum(), clean=numeric(v);
@@ -244,7 +244,7 @@ window.OWMobile = (() => {
     help(a,'查看六项能力权重',['能力',...positions.map(k=>R.roles[k])],
       R.attrs.map(([,name],i)=>[name,...positions.map(k=>R.weights[k][i]+'%')]),'按位置加权求和，权重由两期存档反推。');
     const life=group(grid,'life','潜力、疲劳与年龄',true);
-    field(life,{id:'potential',label:'潜力',path:pp(pl.id,'potential'),digits:2,max:maxAbility,min:()=>game.weighted(pl)?.min||0,disabled:!R.weights[pl.role],write:v=>game.setPotential(pl,v),watch:true});
+    field(life,{id:'potential',label:'潜力',path:pp(pl.id,'potential'),digits:2,max:maxAbility,sliderMin:0,min:()=>game.weighted(pl)?.min||0,disabled:!R.weights[pl.role],write:v=>game.setPotential(pl,v),watch:true});
     const floor=el('p','caption');const upd=()=>{floor.textContent='当前潜力下限 '+(game.weighted(pl)?.min??'—')+'（加权能力向上取整）';};
     upd();watches.push(upd);life.append(floor);
     field(life,{id:'fatigue',label:'疲劳',path:pp(pl.id,'fatigue'),max:100});
@@ -274,6 +274,15 @@ window.OWMobile = (() => {
       block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴存档码，或从「文件」中选择 TXT。'),button);root.append(block);return;
     }
     const meta=el('div','meta');meta.append(el('strong','',game.clubName),el('span','','第 '+(game.state.week??'—')+' 周'));root.append(meta);
+    const maximize=el('button','modal-action maximize','一键拉满');
+    maximize.id='maximize-page';maximize.type='button';
+    maximize.disabled=section!=='basic'&&!game.roster.length;
+    maximize.onclick=()=>{
+      if(!window.confirm(R.maximizeMessage(section)))return;
+      finishInput();game.maximizePage(section);render();changed();
+      feedback('已应用到'+({basic:'基础修改',advanced:'进阶修改',heroes:'英雄熟练度'})[section]+'。');
+    };
+    meta.append(maximize);
     if(section==='basic')basic();else if(section==='advanced')advanced();else heroes();
   }
   function exportSave() {

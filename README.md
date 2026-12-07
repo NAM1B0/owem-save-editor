@@ -5,7 +5,7 @@
 ## 下载与使用
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
-- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.1/owem-save-editor-ios-1.0.1.ipa)
+- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.2/owem-save-editor-ios-1.0.2.ipa)
 
 ## 离线使用与网络权限
 
@@ -18,6 +18,8 @@
 | 基础修改 | 资金、战术点、四种物资、图池默契、团队默契、声望、签约选手士气、俱乐部与建筑等级 |
 | 进阶修改 | 签约选手的六项能力、潜力、疲劳和年龄。潜力下限按位置权重计算并向上取整 |
 | 英雄熟练度 | 按选手与英雄编辑，支持最多 14 位小数的直接输入。HTML 版可按位置筛选，iOS 版可搜索英雄 |
+
+三个页面各有「一键拉满」。确认后会修改该页的全部项目，进阶和英雄页会覆盖所有签约选手。进阶页将疲劳降至 0、年龄降至 1 岁。此操作无法撤销。
 
 编辑器沿用原始存档的 Gzip 压缩参数。没有改动的 JSON 数字保留原始文本精度，再次在游戏里保存时的精度取决于游戏本身。
 
@@ -43,8 +45,8 @@ python 存档编辑器源码/build.py
 xcrun --sdk iphoneos --show-sdk-path
 python3 -m venv .venv
 .venv/bin/python -m pip install Pillow
-.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.1.ipa
-.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.1.ipa
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.2.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.2.ipa
 ```
 
 ### Windows 交叉构建
@@ -61,8 +63,8 @@ python -m venv .venv
   --zig "C:\toolchains\zig\zig.exe" `
   --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
   --rcodesign "C:\toolchains\rcodesign.exe" `
-  --out owem-save-editor-ios-1.0.1.ipa
-& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.1.ipa
+  --out owem-save-editor-ios-1.0.2.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.2.ipa
 ```
 
 生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。

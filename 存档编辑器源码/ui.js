@@ -72,6 +72,7 @@
     const hasCode = !!game && !n && !typedCode && !!currentCode;
     $('import').disabled = busy;
     $('export').disabled = !game || busy;
+    $('maximize-page').disabled = !game || busy || (page !== 'basic' && !game.roster.length);
     $('copy').disabled = !hasCode || busy;
     $('download').disabled = !hasCode || busy;
     if (!hasCode) closeMenu();
@@ -220,7 +221,7 @@
         hi = cfg.max,
         off = !game || !!cfg.disabled || min > hi;
       input.disabled = range.disabled = off;
-      range.min = String(Math.min(min, hi));
+      range.min = String(cfg.sliderMin ?? Math.min(min, hi));
       range.max = String(hi);
       const raw = read(),
         val = R.units(raw, digits);
@@ -234,7 +235,7 @@
         ' 至 ' +
         numberLabel(hi) +
         (game ? ' · 当前存档值 ' + raw : '');
-      showSlider(display);
+      showSlider(cfg.sliderMin === undefined ? display : Math.max(Math.min(min, hi), Number(display)));
     };
     const commit = (value) => {
       const min = minimum();
@@ -523,6 +524,7 @@
     fg.append(
       field({
         id: 'potential',
+        sliderMin: 0,
         label: '潜力',
         digits: 2,
         max: maxAbility,
@@ -695,6 +697,13 @@
     else heroPage();
     summary();
   }
+  $('maximize-page').onclick = () => {
+    if (!game || busy) return;
+    if (!window.confirm('确定要一键拉满吗？\n\n' + R.maximizeMessage(page))) return;
+    game.maximizePage(page);
+    renderPanel();
+    say('已应用到' + pages[page][0] + '。');
+  };
   const tabs = [...document.querySelectorAll('[data-page]')];
   tabs.forEach((tab, i) => {
     tab.onclick = () => {

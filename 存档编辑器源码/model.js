@@ -39,6 +39,14 @@ const EditorModel = (() => {
     ['business', '商务部']
   ];
   const thresholds = [0, 40, 100, 180, 280, 400, 550, 730, 940, 1200];
+  function maximizeMessage(page) {
+    const scope = {
+      basic: '所有资金、战术点、物资、图池和团队默契、俱乐部声望和等级、选手士气、俱乐部建筑等级都会被设为最高，正在施工的建筑直接完工。',
+      advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。',
+      heroes: '所有签约选手的英雄池中，每个英雄的熟练度都设为 99。当前未选中的选手和筛选后未显示的英雄也会一起修改。'
+    };
+    return scope[page] + '\n\n确认后无法撤销此操作。';
+  }
   const knownNames = {
     'lp-82565': 'LIP',
     'lp-83063': 'Proper',
@@ -109,7 +117,7 @@ const EditorModel = (() => {
     const note = state.negotiations?.[id]?.note;
     const match =
       typeof note === 'string' &&
-      /^(.{1,70}?)\s*(?:签下了合同|续约了|接受了报价|同意加盟)[！!。]?$/u.exec(note);
+      /^(.+?)\s*(?:已签约|签下了合同|续约了|接受了报价|同意加盟)[！!。]?$/u.exec(note.trim());
     return (match && match[1].trim()) || (ArchiveCodec.own(knownNames, id) && knownNames[id]) || id;
   }
   class GameSave {
@@ -262,6 +270,32 @@ const EditorModel = (() => {
       else this.manualPotential.set(pl.id, value);
       this.syncPotential(pl);
     }
+    maximizePage(page) {
+      if (page === 'basic') {
+        this.setNumber(clubPath('cash'), '999999');
+        this.setNumber(clubPath('tp'), '99999');
+        for (const [key] of items) this.setNumber(clubPath('items', key), '9999');
+        for (const [key] of modes) this.setMap(key, '100');
+        for (const key of ['cohesion', 'reputation'])
+          this.setNumber(['state', 'teams', this.teamId, key], '100');
+        for (const pl of this.roster) this.setNumber(playerPath(pl.id, 'morale'), '100');
+        if (this.clubLevel() < 10) this.setLevel(10);
+        for (const [key] of buildings)
+          if (this.buildingLevel(key) !== 5) this.setBuilding(key, 5);
+      } else if (page === 'advanced') {
+        for (const pl of this.roster) {
+          if (weights[pl.role]) {
+            for (const [key] of attrs) this.setAttribute(pl, key, '99');
+            this.setPotential(pl, '99');
+          }
+          this.setNumber(playerPath(pl.id, 'fatigue'), '0');
+          this.setNumber(playerPath(pl.id, 'age'), '1');
+        }
+      } else if (page === 'heroes') {
+        for (const pl of this.roster)
+          for (const key of this.heroIds(pl)) this.setNumber(playerPath(pl.id, 'heroes', key), '99');
+      }
+    }
     heroIds(pl) {
       if (pl.heroes.length) return pl.heroes;
       return Object.keys(HERO_CATALOG).filter((id) => HERO_CATALOG[id].role === pl.role);
@@ -269,6 +303,7 @@ const EditorModel = (() => {
   }
   return {
     GameSave,
+    maximizeMessage,
     attrs,
     weights,
     roles,
