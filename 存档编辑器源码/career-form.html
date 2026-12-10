@@ -1,0 +1,36 @@
+<details class="career-setup" id="career-setup">
+    <summary>新建首周存档<span>选择战队与开局阵容</span></summary>
+    <form id="career-form">
+      <div class="career-identity">
+        <div class="career-badge" id="career-badge" aria-hidden="true" title="队徽配色示意"><span id="badge-symbol"></span><b id="badge-short"></b></div>
+        <div class="career-inputs">
+          <label>队名预设<select id="career-preset"></select></label>
+          <label>赛区<select id="career-region"></select></label>
+          <label>战队名称<input id="career-name" value="零度" required readonly maxlength="16" autocomplete="off"></label>
+          <label>战队简称<input id="career-short" value="ZRO" required readonly maxlength="6" autocomplete="off"></label>
+          <label>队徽图案<select id="career-emblem"></select></label>
+          <label>徽章外形<select id="career-shape"></select></label>
+          <label>战队主色<input id="career-color" type="color" value="#ff9c1a"></label>
+        </div>
+      </div>
+      <p class="career-note" id="career-name-note" hidden>自定义队名和简称须通过游戏的名称检测。检测暂不可用时，可以选择游戏预设。</p>
+      <fieldset class="career-funding">
+        <legend>初始资金</legend>
+        <div id="career-funds"></div>
+      </fieldset>
+      <h3>选手市场 <small id="career-roster-count">0 / 8</small></h3>
+      <p class="career-note">可空队开局，也可以预签最多 8 人。集齐 1 名重装、2 名输出和 2 名支援后，按各位置的选择顺序安排首发。</p>
+      <p class="career-note">自由选手默认年薪按首周空队的直接签约价填写，已有合同的选手沿用原年薪，均可手动修改。</p>
+      <div id="career-picked"></div>
+      <div class="career-filters">
+        <label>搜索选手<input type="search" id="career-search" placeholder="选手名、ID 或原战队" autocomplete="off"></label>
+        <label>位置<select id="career-role"><option value="">全部位置</option><option value="tank">重装</option><option value="dps">输出</option><option value="support">支援</option></select></label>
+      </div>
+      <div id="career-results"></div>
+      <div class="career-pager"><button type="button" class="button subtle" id="career-prev">上一页</button><span id="career-page" aria-live="polite"></span><button type="button" class="button subtle" id="career-next">下一页</button></div>
+      <p class="career-note">生成后可继续调整资金、物资、默契、声望、俱乐部和建筑等级、能力、潜力与英雄熟练度等。</p>
+      <button type="submit" id="career-create" class="button primary">生成并载入首周存档</button>
+      <span role="status" id="career-status"></span>
+      <small class="career-credit">选手名册取自游戏 v0.14.61 图鉴，原始资料由 <a href="https://liquipedia.net/overwatch/" target="_blank" rel="noopener noreferrer">Liquipedia Overwatch</a> 提供（<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>）。</small>
+    </form>
+  </details>

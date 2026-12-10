@@ -5,6 +5,7 @@ window.OWMobile = (() => {
   const maxAbility = 99;
   const root = document.getElementById('screen');
   let game = null, token = '', section = 'basic', selected = '', search = '';
+  let originalCode = '';
   let imported = null, watches = [], timer, touched = false;
   const positions = new Map(), openGroups = new Map();
   const pages = ['basic', 'advanced', 'heroes'];
@@ -57,12 +58,18 @@ window.OWMobile = (() => {
     }
     // Replace the active session only after the incoming data has been read successfully.
     finishInput();
-    game = next; token = id; imported = base; selected = draft?.selected || next.roster[0]?.id || '';
+    game = next; token = id; originalCode = code; imported = base; selected = draft?.selected || next.roster[0]?.id || '';
     if (!next.roster.some(p => p.id === selected)) selected = next.roster[0]?.id || '';
     if (pages.includes(tab)) section = tab;
     positions.clear(); openGroups.clear(); search = ''; touched = false;
     render(); scrollTo(0,0);
     return brief();
+  }
+  async function importCode(input, id, tab) {
+    const compact = input.replace(/\s/g, '');
+    const code = /^OWEM1\./i.test(compact) ? compact : await GameCloud.download(input);
+    load(code, id, null, tab);
+    return code;
   }
   function finishInput() {
     const focus = document.activeElement;
@@ -267,11 +274,12 @@ window.OWMobile = (() => {
   }
   function render() {
     watches=[];root.replaceChildren();
+    document.getElementById('setup-panel').hidden = section !== 'basic';
     if(!game){
       const block=el('div','empty'),mark=el('div','mark');mark.setAttribute('aria-hidden','true');
       mark.innerHTML='<svg viewBox="0 0 50 50" width="48" height="48"><path fill="#ffb347" d="M13 9h24l-4 7H9zm21 11h7L24 42h-8z"/><path fill="white" d="M12 20h16l-4 6H9zm-1 10h10l-4 6H8z"/></svg>';
       const button=el('button','modal-action','导入存档');button.onclick=()=>send('import');
-      block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴存档码，或从「文件」中选择 TXT。'),button);root.append(block);return;
+      block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴游戏云码或 OWEM1. 长码，也可以选择 TXT 文件。'),button);root.append(block);return;
     }
     const meta=el('div','meta');meta.append(el('strong','',game.clubName),el('span','','第 '+(game.state.week??'—')+' 周'));root.append(meta);
     const maximize=el('button','modal-action maximize','一键拉满');
@@ -289,7 +297,8 @@ window.OWMobile = (() => {
     finishInput();
     if(!game)throw Error('请先导入存档。');
     if(game.potentialConflicts.size)throw Error('请先将所改选手的加权能力调到 '+maxAbility+' 以内。');
-    return {code:ArchiveCodec.pack(game.doc.serialize()),...brief()};
+    const json = game.doc.serialize();
+    return {code:json === game.doc.text ? originalCode : ArchiveCodec.pack(json),...brief()};
   }
   function bytes(code,format) {
     if(!/^OWEM1\.[A-Za-z0-9+/]+=*$/.test(code))throw Error('存档码不完整。');
@@ -302,7 +311,20 @@ window.OWMobile = (() => {
   document.addEventListener('focusin',e=>{if(e.target.matches('.num,.search'))send('keyboard',{active:true});});
   document.addEventListener('focusout',()=>setTimeout(()=>send('keyboard',{active:!!document.activeElement?.matches('.num,.search')}),0));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)finishInput();});
+  const noticesToggle = document.getElementById('toggle-notices');
+  const noticesList = document.getElementById('save-notices-list');
+  noticesToggle.onclick = () => {
+    noticesList.hidden = !noticesList.hidden;
+    noticesToggle.setAttribute('aria-expanded', String(!noticesList.hidden));
+    noticesToggle.textContent = noticesList.hidden ? '展开' : '收起';
+  };
+  CareerSetup.mount(() => !!game, record => {
+    const code = ArchiveCodec.pack(JSON.stringify(record));
+    load(code, record.state.id, null, 'basic');
+    send('generated', {code});
+    feedback('已载入新建的首周存档。');
+  });
   render();
-  return {load,changePage,finishInput,exportSave,bytes,setSize,brief};
+  return {load,importCode,changePage,finishInput,exportSave,bytes,setSize,brief};
 })();
 window.webkit?.messageHandlers?.editor?.postMessage({kind:'ready'});

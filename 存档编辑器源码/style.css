@@ -27,6 +27,18 @@ body {
   font: 15px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
 }
+/* The top gutter scrolls away with the header. Anchor and focus navigation
+   still place their targets below the App controls. */
+html[data-toy-container] {
+  overflow: hidden;
+}
+html[data-toy-container] body {
+  position: fixed;
+  inset: 0 var(--toy-right) var(--toy-bottom) var(--toy-left);
+  padding-top: var(--toy-top);
+  scroll-padding-top: var(--toy-top);
+  overflow: auto;
+}
 button,
 input,
 textarea,
@@ -175,6 +187,21 @@ svg.ico {
 #save-code::placeholder {
   color: #aebdce;
 }
+.save-notices { margin-top: 10px; color: #dce5ef; font-size: 13px; line-height: 1.6; }
+.save-notices-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.save-notices h2 { color: var(--amber); font-size: 14px; }
+#toggle-notices {
+  padding: 2px 8px;
+  min-height: 26px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #718499;
+  border-radius: 5px;
+}
+#toggle-notices:hover { background: #344b65; }
+.save-notices ol { margin: 0; padding-inline-start: 1.7em; }
+.save-notices li + li { margin-top: 4px; }
+.save-notices li::marker { color: var(--amber); }
 .commands {
   display: flex;
   flex-wrap: wrap;
@@ -342,6 +369,12 @@ svg.ico {
   color: #8f3028;
   background: #fbeae6;
   border-color: #e9b6ae;
+}
+html[data-toy-container] #feedback:not(:empty) {
+  --gap: max(14px, calc((100% - var(--toy-left) - var(--toy-right) - 1272px) / 2));
+  right: calc(var(--toy-right) + var(--gap));
+  bottom: calc(var(--toy-bottom) + 17px);
+  max-width: calc(100% - var(--toy-left) - var(--toy-right) - 2 * var(--gap));
 }
 .tab-bar {
   display: flex;
@@ -905,6 +938,7 @@ svg.ico {
   width: 14px;
   height: 14px;
 }
+.endbar p { flex-basis: 100%; margin: 0; }
 dialog {
   width: min(530px, calc(100% - 26px));
   border: 1px solid #a8bac7;
@@ -916,6 +950,13 @@ dialog {
 dialog::backdrop {
   background: #11283b60;
 }
+html[data-toy-container] dialog:modal {
+  inset: var(--toy-top) var(--toy-right) var(--toy-bottom) var(--toy-left);
+  margin: auto;
+  width: min(530px, calc(100% - var(--toy-left) - var(--toy-right) - 26px));
+  max-height: calc(100% - var(--toy-top) - var(--toy-bottom) - 26px);
+  overflow: auto;
+}
 .dialog-heading {
   display: flex;
   align-items: center;
@@ -925,6 +966,16 @@ dialog::backdrop {
 .dialog-heading h2 {
   font-size: 20px;
 }
+#maximize-message {
+  white-space: pre-line;
+  margin: 0 0 18px;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/*__CAREER_CSS__*/
 .close {
   display: grid;
   place-items: center;

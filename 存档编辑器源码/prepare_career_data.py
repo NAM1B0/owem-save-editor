@@ -1,0 +1,80 @@
+"""Prepare offline data from six newly created game saves and the public world roster.
+
+The fixture directory contains fresh-{cn,kr,jp,pac,na,emea}.json (a JSON
+summary/state pair or a single-record database export) and world-data.txt
+(the game's public data/world.json.js). No session or cloud data is used.
+
+The included inputs to build.py target v0.14.61 (977ea809, 2026-12-10):
+https://www.bilibili.com/toy/lp3mYlLgix06CRkk
+The public roster credits Liquipedia Overwatch (CC BY-SA 3.0 for text).
+We retain display handles and the overseas salary classification for free agents
+in an actual first-week career.
+All regions use one fresh player/staff roll and the opening fixtures and
+mail from the corresponding region. No personal save is distributed.
+"""
+import argparse
+import gzip
+import json
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parent / "assets"
+REGIONS = ("cn", "kr", "jp", "pac", "na", "emea")
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def overseas_free_agents(world, players):
+    # In this snapshot the free-agent roster uses the full names China and Taiwan.
+    domestic = {"china", "cn", "taiwan", "tw", "hong kong", "hk", "macau", "mo"}
+    countries = {row["id"]: (row.get("country") or "").strip().casefold()
+                 for row in world["players"]}
+    return [pid for pid, player in players.items() if not player["teamId"]
+            and countries[pid] and countries[pid] not in domestic]
+
+
+def prepare(directory):
+    wrapped = (directory / "world-data.txt").read_text(encoding="utf-8").strip()
+    prefix = '__owemData("data/world.json",'
+    if not wrapped.startswith(prefix) or not wrapped.endswith(");"):
+        raise ValueError("Unexpected public world-data format")
+    world = json.loads(wrapped[len(prefix):-2])
+    names = {row["id"]: row["handle"] for row in world["players"]}
+    regions = {}
+    base = None
+    for region in REGIONS:
+        save = json.loads((directory / f"fresh-{region}.json").read_bytes())
+        if "saves" in save:
+            save, = save["saves"]
+        state = save["state"]
+        team = state["teams"]["club"]
+        if (team["region"] != region or state["week"] != 1 or state["history"]
+                or state["negotiations"] or state["trophies"] or any(state["counters"].values())
+                or any(p["teamId"] == "club" for p in state["players"].values())
+                or any(match["winner"] or match["maps"] for match in state["series"].values())):
+            raise ValueError(f"Not a fresh {region} save")
+        if not base:
+            base = save
+        if state["players"].keys() != base["state"]["players"].keys():
+            raise ValueError(f"Player IDs differ for {region}")
+        opening = {key: state.pop(key) for key in ("inbox", "events", "series")}
+        for message in opening["inbox"]:
+            for key in ("title", "body"):
+                message[key] = message[key].replace(team["name"], "{club}")
+        regions[region] = opening
+
+    roster = {key: names[key] for key in base["state"]["players"]}
+    if not all(roster.values()):
+        raise ValueError("Every career player needs a display name")
+    data = {"base": base, "regions": regions,
+            "overseasFreeAgents": overseas_free_agents(world, base["state"]["players"])}
+    (ASSETS / "career-opening.json.gz").write_bytes(gzip.compress(compact(data), mtime=0))
+    (ASSETS / "player-handles.json").write_bytes(compact(roster))
+    print(f"{len(regions)} regions, {len(roster)} named career players")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    prepare(parser.parse_args().directory)

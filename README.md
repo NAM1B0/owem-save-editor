@@ -1,15 +1,22 @@
 # 守望电竞经理存档编辑器
 
-用于编辑浏览器单机游戏的 `OWEM1.` 存档码。HTML 版和 iOS 版均可离线使用，编辑和压缩在本机完成。
+用于《守望先锋电竞经理》的存档编辑器。可以导入游戏云码或 `OWEM1.` 长码，也可以从第一周创建新存档。
 
 ## 下载与使用
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
-- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.2/owem-save-editor-ios-1.0.2.ipa)
+- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS 1.0.3 IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.3/owem-save-editor-ios-1.0.3.ipa)
+- **B 站 Toy 版**。可直接在浏览器或 B 站 App 中使用。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
 
 ## 离线使用与网络权限
 
-本编辑器可完全离线使用。如果 iOS 弹出「允许使用 WLAN 与行动数据」的提示，请直接选择「不允许」。存档码的导入、修改、复制和文件导出均在本机完成，编辑器不会上传你的存档。
+先在游戏中为当前进度导出云码，再粘贴到编辑器。编辑器向原游戏云服务取回该次导出对应的长码。修改后，将导出的长码粘回游戏即可。旧档经原游戏整理后，部分早期邮件、生涯日志和比赛分图明细可能已被精简。
+
+长码的导入、修改和导出都在本地完成。iOS 版首次打开时会尝试连接游戏云服务器。如果 iOS 弹出「允许使用 WLAN 与行动数据」的提示，请选择「允许」。
+
+## 新建首周存档
+
+可选择赛区、队名、队徽和初始资金。可以空队开局，也可以在选手市场预签最多 8 人。自由选手默认采用首周空队的直接签约年薪，已有合同的选手沿用原年薪，两者均可手动调整。
 
 ## 可修改内容
 
@@ -21,7 +28,7 @@
 
 三个页面各有「一键拉满」。确认后会修改该页的全部项目，进阶和英雄页会覆盖所有签约选手。进阶页将疲劳降至 0、年龄降至 1 岁。此操作无法撤销。
 
-编辑器沿用原始存档的 Gzip 压缩参数。没有改动的 JSON 数字保留原始文本精度，再次在游戏里保存时的精度取决于游戏本身。
+存档内容未改动时，直接导出会保留载入的长码，逐字符一致。修改后才重新压缩，未改动的 JSON 数字保留原始文本精度。
 
 ## 构建 HTML 版
 
@@ -45,8 +52,8 @@ python 存档编辑器源码/build.py
 xcrun --sdk iphoneos --show-sdk-path
 python3 -m venv .venv
 .venv/bin/python -m pip install Pillow
-.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.2.ipa
-.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.2.ipa
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.3.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.3.ipa
 ```
 
 ### Windows 交叉构建
@@ -63,8 +70,8 @@ python -m venv .venv
   --zig "C:\toolchains\zig\zig.exe" `
   --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
   --rcodesign "C:\toolchains\rcodesign.exe" `
-  --out owem-save-editor-ios-1.0.2.ipa
-& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.2.ipa
+  --out owem-save-editor-ios-1.0.3.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.3.ipa
 ```
 
 生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。

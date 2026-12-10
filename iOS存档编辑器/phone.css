@@ -79,3 +79,22 @@ input[type=range]{display:block;width:100%;margin:0;height:44px;accent-color:var
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 .meta .maximize{margin-inline-start:auto;padding-inline:.8rem}
+
+#setup-panel {
+  --paper:var(--surface); --line:var(--separator); --muted:var(--secondary);
+  --ink:var(--label); --soft:var(--control); --burn:var(--accent);
+  --font:-apple-system,sans-serif; --data:ui-monospace,monospace;
+}
+.save-notices { padding:.7rem; background:var(--surface); border-radius:.65rem; font-size:.9rem }
+.save-notices-heading { display:flex; align-items:center; gap:.6rem }
+.save-notices h2 { font-size:1rem }
+.save-notices ol { padding-inline-start:1.6em; margin:.25rem 0 0 }
+.save-notices li + li { margin-top:.28rem }
+#toggle-notices,.career-setup .button,#career-replace button { border:0; border-radius:.4rem; background:var(--accent-bg); color:var(--accent); padding:.35rem .55rem }
+#career-funds label:has(:checked) { background:var(--accent-bg) }
+.career-setup input,.career-setup select { font-size:16px }
+#career-color { padding:2px }
+.career-pager { flex-wrap:wrap }
+#career-replace { max-width:min(90vw,30rem); border:1px solid var(--separator); border-radius:.65rem; color:var(--label); background:var(--surface) }
+#career-replace .dialog-actions { display:flex; flex-wrap:wrap; gap:12px }
+#career-replace::backdrop { background:#0007 }

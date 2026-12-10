@@ -55,7 +55,17 @@
     return svg;
   }
   document.querySelectorAll('[data-icon]').forEach((node) => node.prepend(icon(node.dataset.icon)));
-  for (const id of ['winston', 'tracer', 'kiriko']) $('cover-' + id).src = HERO_CATALOG[id].cover;
+  const noticesToggle = $('toggle-notices');
+  const noticesList = $('save-notices-list');
+  function setNoticesExpanded(expanded) {
+    noticesList.hidden = !expanded;
+    noticesToggle.setAttribute('aria-expanded', String(expanded));
+    noticesToggle.textContent = expanded ? '收起' : '展开';
+  }
+  noticesToggle.onclick = () => setNoticesExpanded(noticesList.hidden);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) setNoticesExpanded(true);
+  });
   const numberLabel = (n) => Number(n).toLocaleString('en-US');
   let messageTimer;
   function say(msg = '', error = false) {
@@ -75,6 +85,7 @@
     $('maximize-page').disabled = !game || busy || (page !== 'basic' && !game.roster.length);
     $('copy').disabled = !hasCode || busy;
     $('download').disabled = !hasCode || busy;
+    $('career-setup').inert = busy;
     if (!hasCode) closeMenu();
     $('code-state').textContent = typedCode ? '文本待导入' : n ? '有修改待导出' : lastAction;
     const info = $('club-summary');
@@ -642,6 +653,8 @@
       if (entry) {
         const img = el('img');
         img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
         img.src = entry.image;
         img.dataset.role = entry.role;
         tag.append(img);
@@ -697,9 +710,15 @@
     else heroPage();
     summary();
   }
+  const maximizeDialog = $('maximize-dialog');
   $('maximize-page').onclick = () => {
     if (!game || busy) return;
-    if (!window.confirm('确定要一键拉满吗？\n\n' + R.maximizeMessage(page))) return;
+    $('maximize-message').textContent = R.maximizeMessage(page);
+    maximizeDialog.showModal();
+  };
+  $('cancel-maximize').onclick = () => maximizeDialog.close();
+  $('confirm-maximize').onclick = () => {
+    maximizeDialog.close();
     game.maximizePage(page);
     renderPanel();
     say('已应用到' + pages[page][0] + '。');
@@ -739,6 +758,26 @@
     codeBox.scrollLeft = 0;
     typedCode = false;
   }
+  function loadDocument(doc, code, status) {
+    const next = new R.GameSave(doc, maxAbility);
+    importedLevelLabels = levelLabelsAtImport(next);
+    game = next;
+    displayCode(code);
+    lastAction = status;
+    selected = '';
+    roleFilter = 'all';
+    renderPanel();
+  }
+  CareerSetup.mount(
+    () => !!game || !!codeBox.value.trim(),
+    record => {
+      const json = JSON.stringify(record);
+      const code = ArchiveCodec.pack(json);
+      page = 'basic';
+      loadDocument(new ArchiveCodec.SourceJSON(json), code, '已生成首周存档');
+      say('已生成「' + game.clubName + '」的首周存档，可复制长码或继续修改。');
+    }
+  );
   $('import').onclick = async () => {
     if (busy) return;
     const input = codeBox.value;
@@ -750,18 +789,15 @@
     busy = true;
     codeBox.readOnly = true;
     summary();
-    say('正在读取存档…');
+    const compact = input.replace(/\s/g, '');
+    const fromCloud = !/^OWEM1\./i.test(compact);
+    $('code-state').textContent = fromCloud ? '正在读取云存档…' : '正在读取存档…';
+    say();
     try {
       await nextPaint();
-      const doc = ArchiveCodec.unpack(input);
-      const next = new R.GameSave(doc, maxAbility);
-      importedLevelLabels = levelLabelsAtImport(next);
-      game = next;
-      displayCode(input.replace(/\s/g, ''));
-      lastAction = '已导入';
-      selected = '';
-      roleFilter = 'all';
-      renderPanel();
+      const code = fromCloud ? await GameCloud.download(input) : compact;
+      const doc = ArchiveCodec.unpack(code);
+      loadDocument(doc, code, fromCloud ? '云存档已转为长码' : '已导入');
       say('已导入「' + game.clubName + '」，共 ' + game.roster.length + ' 名签约选手。');
     } catch (e) {
       say(e.message || '导入失败，请检查存档码。', true);
@@ -788,13 +824,14 @@
     try {
       const json = game.doc.serialize();
       await nextPaint();
-      const code = ArchiveCodec.pack(json);
+      const unchanged = json === game.doc.text;
+      const code = unchanged ? currentCode : ArchiveCodec.pack(json);
       const next = new R.GameSave(new ArchiveCodec.SourceJSON(json), maxAbility);
       displayCode(code);
       lastAction = '已导出 · ' + numberLabel(code.length) + ' 字符';
       game = next;
       renderPanel();
-      say('新存档码已写入上方输入框，可以全选复制或下载。');
+      say(unchanged ? '存档内容未变，已沿用原长码，可以全选复制或下载。' : '新存档码已写入上方输入框，可以全选复制或下载。');
     } catch (e) {
       say(e.message || '生成失败，请重新核对输入。', true);
     } finally {

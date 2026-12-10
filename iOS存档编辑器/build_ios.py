@@ -1,5 +1,6 @@
 """Build a device IPA for personal re-signing. No signing identity or account is embedded."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -16,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 DESKTOP = HERE.parent / "存档编辑器源码"
 BUNDLE_ID = "io.github.nam1b0.owemsaveeditor"
 EXECUTABLE = "OWEMEditor"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 FRAMEWORKS = ("UIKit", "Foundation", "WebKit", "UniformTypeIdentifiers", "CoreGraphics")
 
 
@@ -24,8 +25,17 @@ def mobile_web():
     def read(path):
         return path.read_text(encoding="utf-8")
     raw = read(HERE / "phone.html")
+    for fragment in ("save-notices", "career-form", "career-replace"):
+        marker = "<!--__" + fragment.upper().replace("-", "_") + "__-->"
+        if raw.count(marker) != 1:
+            raise ValueError("Missing shared template: " + fragment)
+        raw = raw.replace(marker, read(DESKTOP / (fragment + ".html")).strip())
+    handles = read(DESKTOP / "assets/player-handles.json").replace("<", "\\u003c")
+    opening = base64.b64encode((DESKTOP / "assets/career-opening.json.gz").read_bytes()).decode("ascii")
     for key, body in {
-        "STYLE": read(HERE / "phone.css"), "PHONE": read(HERE / "phone.js"),
+        "STYLE": read(DESKTOP / "career.css") + "\n" + read(HERE / "phone.css"), "PHONE": read(HERE / "phone.js"),
+        "CLOUD": read(DESKTOP / "cloud.js"), "CAREER": read(DESKTOP / "career.js"),
+        "CAREER_DATA": f'const PLAYER_HANDLES={handles};\nconst CAREER_OPENING="{opening}";',
         "PAKO": "/*\n" + read(DESKTOP / "assets/pako.LICENSE") + "\n*/\n" + read(DESKTOP / "assets/pako.min.js"),
         "HEROES": read(DESKTOP / "assets/heroes.json"), "CODEC": read(DESKTOP / "codec.js"),
         "MODEL": read(DESKTOP / "model.js")
@@ -65,7 +75,7 @@ def info(sdk_name):
         "CFBundleDevelopmentRegion":"zh_CN", "CFBundleLocalizations":["zh-Hans"],
         "CFBundleDisplayName":"存档编辑器","CFBundleExecutable":EXECUTABLE,"CFBundleIdentifier":BUNDLE_ID,
         "CFBundleInfoDictionaryVersion":"6.0","CFBundleName":"OWEM Editor","CFBundlePackageType":"APPL",
-        "CFBundleShortVersionString":VERSION,"CFBundleVersion":"1","CFBundleSupportedPlatforms":["iPhoneOS"],
+        "CFBundleShortVersionString":VERSION,"CFBundleVersion":"2","CFBundleSupportedPlatforms":["iPhoneOS"],
         "MinimumOSVersion":"16.0","DTPlatformName":"iphoneos","DTSDKName":sdk_name,"LSRequiresIPhoneOS":True,
         "UIDeviceFamily":[1,2],"UIRequiredDeviceCapabilities":["arm64"],"UILaunchScreen":{},
         "UISupportedInterfaceOrientations":orientations,"UISupportedInterfaceOrientations~ipad":orientations+["UIInterfaceOrientationPortraitUpsideDown"],

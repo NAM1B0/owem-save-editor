@@ -161,7 +161,7 @@ static NSString *OWContinuousCode(NSString *display) {
     self.status.numberOfLines = 2;
     self.status.text = self.exporting
         ? [NSString stringWithFormat:@"%@ · 第 %@ 周 · %lu 字符",self.info[@"club"],self.info[@"week"],(unsigned long)self.code.length]
-        : @"粘贴以 OWEM1. 开头的存档码，或选取 TXT 文件。";
+        : @"粘贴 10 位游戏云码、OWEM1. 长码，或选取 TXT 文件。";
 
     UIStackView *actions = [UIStackView new];
     actions.axis = UILayoutConstraintAxisHorizontal;
@@ -440,6 +440,10 @@ static NSString *OWContinuousCode(NSString *display) {
         } else {
             self.ready=YES; [self.pane updateBar]; [self call:@"OWMobile.changePage(page)" args:@{@"page":page} done:nil];
         }
+    } else if ([kind isEqual:@"generated"] && [body[@"token"] isKindOfClass:NSString.class] &&
+               [body[@"code"] isKindOfClass:NSString.class] && [body[@"code"] hasPrefix:@"OWEM1."]) {
+        self.record=@{@"code":body[@"code"],@"token":body[@"token"]};
+        [self writeRecord]; self.hasSave=YES; [self.pane updateBar];
     } else if ([kind isEqual:@"import"]) {
         [self showImporter];
     } else if ([kind isEqual:@"keyboard"]) {
@@ -498,12 +502,16 @@ static NSString *OWContinuousCode(NSString *display) {
 }
 - (void)loadCode:(NSString *)code from:(OWCodeSheet *)sheet {
     [sheet setWorking:YES]; [self setBusyState:YES]; NSString *token=NSUUID.UUID.UUIDString;
-    sheet.status.text=@"正在读取存档…";
-    [self call:@"OWMobile.load(code,token,null,page)" args:@{@"code":code,@"token":token,@"page":self.pane.section ?: @"basic"}
-          done:^(id info,NSString *error) {
+    sheet.status.text=[code hasPrefix:@"OWEM1."] ? @"正在读取存档…" : @"正在从游戏云服务器读取存档…";
+    [self call:@"await OWMobile.importCode(code,token,page)" args:@{@"code":code,@"token":token,@"page":self.pane.section ?: @"basic"}
+          done:^(id longCode,NSString *error) {
         [sheet setWorking:NO];[self setBusyState:NO];
-        if(error){sheet.status.text=error;UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,error);return;}
-        self.record=@{@"code":code,@"token":token};[self writeRecord];self.hasSave=YES;[self.pane updateBar];
+        if(error || ![longCode isKindOfClass:NSString.class] || ![longCode hasPrefix:@"OWEM1."]) {
+            sheet.status.text=error ?: @"未取得完整长存档码，请重新导入。";
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,sheet.status.text);
+            return;
+        }
+        self.record=@{@"code":longCode,@"token":token};[self writeRecord];self.hasSave=YES;[self.pane updateBar];
         [sheet dismissViewControllerAnimated:YES completion:^{
             UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,@"存档已导入");
         }];
@@ -575,6 +583,7 @@ static NSString *OWContinuousCode(NSString *display) {
 @interface OWSceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property(nonatomic,strong) UIWindow *window;
 @property(nonatomic,strong) OWWorkspace *workspace;
+@property(nonatomic) BOOL attemptedNetworkAccess;
 @end
 @implementation OWSceneDelegate
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
@@ -593,6 +602,24 @@ static NSString *OWContinuousCode(NSString *display) {
     self.window.tintColor=UIColor.systemTealColor;self.window.rootViewController=root;[self.window makeKeyAndVisible];
 }
 - (void)sceneWillResignActive:(UIScene *)scene { [self.workspace finish]; }
+- (void)sceneDidBecomeActive:(UIScene *)scene {
+    // iOS presents its wireless-data choice on eligible devices when networking starts.
+    NSString *key = @"gameCloudReachable";
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    if (self.attemptedNetworkAccess || [defaults boolForKey:key]) return;
+    self.attemptedNetworkAccess = YES;
+    NSURLSessionConfiguration *config = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    config.waitsForConnectivity = YES;
+    config.allowsCellularAccess = YES;
+    config.timeoutIntervalForResource = 60;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:config];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://owem.xiaoyouwanshiwu.com/"]];
+    request.HTTPMethod = @"HEAD";
+    [[session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        if (!error && [response isKindOfClass:NSHTTPURLResponse.class]) [defaults setBool:YES forKey:key];
+    }] resume];
+    [session finishTasksAndInvalidate];
+}
 @end
 
 @interface OWAppDelegate : UIResponder <UIApplicationDelegate>

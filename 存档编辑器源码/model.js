@@ -118,7 +118,9 @@ const EditorModel = (() => {
     const match =
       typeof note === 'string' &&
       /^(.+?)\s*(?:已签约|签下了合同|续约了|接受了报价|同意加盟)[！!。]?$/u.exec(note.trim());
-    return (match && match[1].trim()) || (ArchiveCodec.own(knownNames, id) && knownNames[id]) || id;
+    if (match) return match[1].trim();
+    if (typeof PLAYER_HANDLES !== 'undefined' && ArchiveCodec.own(PLAYER_HANDLES, id)) return PLAYER_HANDLES[id];
+    return (ArchiveCodec.own(knownNames, id) && knownNames[id]) || id;
   }
   class GameSave {
     constructor(doc, maxPotential = 9999) {
