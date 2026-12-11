@@ -1,0 +1,318 @@
+[
+  {
+    "id": "jiguang",
+    "name": "极光外设",
+    "tagline": "键鼠耳机一站配齐",
+    "color": "#3ea6ff",
+    "category": "外设",
+    "item": "gear",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "jifeng",
+    "name": "疾风能量",
+    "tagline": "来一罐，打满五图",
+    "color": "#58e0a0",
+    "category": "饮品",
+    "item": "energy",
+    "slots": [
+      "chest",
+      "supply"
+    ],
+    "home": []
+  },
+  {
+    "id": "xinghuan",
+    "name": "星环电竞椅",
+    "tagline": "久坐不累，越坐越稳",
+    "color": "#b88cff",
+    "category": "座椅",
+    "item": "camp",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "yanhuo",
+    "name": "焰火显卡",
+    "tagline": "帧数拉满",
+    "color": "#ff6b5a",
+    "category": "硬件",
+    "item": "vod",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "yunduan",
+    "name": "云端加速器",
+    "tagline": "延迟？不存在的",
+    "color": "#38c8ff",
+    "category": "网络",
+    "item": "vod",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "chengguang",
+    "name": "橙光潮牌",
+    "tagline": "战队同款队服",
+    "color": "#ff9c1a",
+    "category": "服装",
+    "item": "gear",
+    "slots": [
+      "chest",
+      "supply"
+    ],
+    "home": []
+  },
+  {
+    "id": "beichen",
+    "name": "北辰汽车",
+    "tagline": "赛场之外也要快",
+    "color": "#e8edf7",
+    "category": "出行",
+    "item": "camp",
+    "slots": [
+      "chest"
+    ],
+    "home": [
+      "cn",
+      "kr"
+    ]
+  },
+  {
+    "id": "hummingbird",
+    "name": "蜂鸟外卖",
+    "tagline": "训练到深夜，宵夜管够",
+    "color": "#ffd04d",
+    "category": "餐饮",
+    "item": "energy",
+    "slots": [
+      "chest",
+      "supply"
+    ],
+    "home": [
+      "cn"
+    ]
+  },
+  {
+    "id": "jingyin",
+    "name": "静音键盘工作室",
+    "tagline": "手感，从不出声",
+    "color": "#8fd3c8",
+    "category": "外设",
+    "item": "gear",
+    "slots": [
+      "base",
+      "supply"
+    ],
+    "home": []
+  },
+  {
+    "id": "shushu",
+    "name": "鼠鼠研究所",
+    "tagline": "一只好鼠标，三年不换",
+    "color": "#f3a6c8",
+    "category": "外设",
+    "item": "gear",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": [
+      "na"
+    ]
+  },
+  {
+    "id": "qingquan",
+    "name": "冰爽汽水",
+    "tagline": "清爽一口，越打越清醒",
+    "color": "#7fe0f0",
+    "category": "饮品",
+    "item": "energy",
+    "slots": [
+      "chest",
+      "supply"
+    ],
+    "home": [
+      "pac",
+      "jp"
+    ]
+  },
+  {
+    "id": "tanwang",
+    "name": "躺王沙发椅",
+    "tagline": "坐下，就赢了一半",
+    "color": "#c9a27a",
+    "category": "座椅",
+    "item": "camp",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "lanjing",
+    "name": "蓝光主板",
+    "tagline": "稳定，是最大的性能",
+    "color": "#5b8cff",
+    "category": "硬件",
+    "item": "vod",
+    "slots": [
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "xueyuan",
+    "name": "冰点风冷",
+    "tagline": "风扇一转，心态稳住",
+    "color": "#bfe6ff",
+    "category": "硬件",
+    "item": "vod",
+    "slots": [
+      "base",
+      "supply"
+    ],
+    "home": []
+  },
+  {
+    "id": "qianzhao",
+    "name": "高速专线",
+    "tagline": "掉线，是别人的事",
+    "color": "#4fc3a1",
+    "category": "网络",
+    "item": "vod",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "lingyan",
+    "name": "零延迟宽带",
+    "tagline": "你的下一枪，我先到",
+    "color": "#6ee7ff",
+    "category": "网络",
+    "item": "vod",
+    "slots": [
+      "base",
+      "supply"
+    ],
+    "home": [
+      "kr"
+    ]
+  },
+  {
+    "id": "chaoya",
+    "name": "潮牛运动",
+    "tagline": "赢了穿，输了也穿",
+    "color": "#ffb347",
+    "category": "服装",
+    "item": "gear",
+    "slots": [
+      "chest",
+      "supply"
+    ],
+    "home": [
+      "kr",
+      "jp"
+    ]
+  },
+  {
+    "id": "dingzhi",
+    "name": "队服定制社",
+    "tagline": "每一针，都是队名",
+    "color": "#d98cff",
+    "category": "服装",
+    "item": "gear",
+    "slots": [
+      "supply"
+    ],
+    "home": []
+  },
+  {
+    "id": "huoguo",
+    "name": "火锅局",
+    "tagline": "赢了庆功，输了也吃",
+    "color": "#ff5a4d",
+    "category": "餐饮",
+    "item": "energy",
+    "slots": [
+      "chest",
+      "supply"
+    ],
+    "home": [
+      "cn"
+    ]
+  },
+  {
+    "id": "baowenbei",
+    "name": "五杀保温杯",
+    "tagline": "五杀之后，来一杯热水",
+    "color": "#f2c14e",
+    "category": "日用",
+    "item": "energy",
+    "slots": [
+      "supply"
+    ],
+    "home": []
+  },
+  {
+    "id": "laoliu",
+    "name": "老六速递",
+    "tagline": "走偏门，也能准时到",
+    "color": "#9aa7b8",
+    "category": "物流",
+    "item": "camp",
+    "slots": [
+      "base",
+      "supply"
+    ],
+    "home": [
+      "cn"
+    ]
+  },
+  {
+    "id": "langhua",
+    "name": "浪花直播",
+    "tagline": "你的操作，大家都在看",
+    "color": "#4dd0e1",
+    "category": "直播",
+    "item": "vod",
+    "slots": [
+      "chest",
+      "base"
+    ],
+    "home": []
+  },
+  {
+    "id": "fangkuai",
+    "name": "方块手机",
+    "tagline": "摄像头，比对手看得清",
+    "color": "#a0e060",
+    "category": "数码",
+    "item": "gear",
+    "slots": [
+      "chest"
+    ],
+    "home": [
+      "na",
+      "emea"
+    ]
+  }
+]

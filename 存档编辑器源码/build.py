@@ -55,11 +55,12 @@ def render_page(files=None):
     catalog_script = "const HERO_CATALOG=" + catalog.replace("<", "\\u003c") + ";"
     names = read("assets/player-handles.json").replace("<", "\\u003c")
     encoded = base64.b64encode((HERE / "assets/career-opening.json.gz").read_bytes()).decode("ascii")
-    career_data = f'const PLAYER_HANDLES={names};\nconst CAREER_OPENING="{encoded}";'
+    sponsors = json.dumps(json.loads(read("assets/sponsors.json")), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    career_data = f'const SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={names};\nconst CAREER_OPENING="{encoded}";'
 
     stylesheet = fill(read("style.css"), "/*__CAREER_CSS__*/", read("career.css").rstrip())
     library = "/*\n" + read("assets/pako.LICENSE") + "\n*/\n" + read("assets/pako.min.js")
-    modules = [read(name) for name in ("codec.js", "cloud.js", "model.js", "career.js", "ui.js", "toy-container.js")]
+    modules = [read(name) for name in ("codec.js", "cloud.js", "model.js", "career.js", "contracts.js", "contract-controls.js", "ui.js", "toy-container.js")]
     if files is None:
         scripts = [library, catalog_script, career_data, *modules]
         if any("</script" in code.lower() for code in scripts):

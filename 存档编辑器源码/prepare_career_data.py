@@ -4,13 +4,12 @@ The fixture directory contains fresh-{cn,kr,jp,pac,na,emea}.json (a JSON
 summary/state pair or a single-record database export) and world-data.txt
 (the game's public data/world.json.js). No session or cloud data is used.
 
-The included inputs to build.py target v0.14.61 (977ea809, 2026-12-10):
+The included inputs to build.py target v0.14.65 (b5e07d14, 2026-12-11):
 https://www.bilibili.com/toy/lp3mYlLgix06CRkk
 The public roster credits Liquipedia Overwatch (CC BY-SA 3.0 for text).
-We retain display handles and the overseas salary classification for free agents
+We retain display handles and the overseas pricing classification for players
 in an actual first-week career.
-All regions use one fresh player/staff roll and the opening fixtures and
-mail from the corresponding region. No personal save is distributed.
+Each region uses its own fresh teams, players, staff, fixtures and mail. No personal save is distributed.
 """
 import argparse
 import gzip
@@ -25,13 +24,12 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
-def overseas_free_agents(world, players):
+def overseas_players(world, players):
     # In this snapshot the free-agent roster uses the full names China and Taiwan.
     domestic = {"china", "cn", "taiwan", "tw", "hong kong", "hk", "macau", "mo"}
     countries = {row["id"]: (row.get("country") or "").strip().casefold()
                  for row in world["players"]}
-    return [pid for pid, player in players.items() if not player["teamId"]
-            and countries[pid] and countries[pid] not in domestic]
+    return [pid for pid, player in players.items() if countries[pid] and countries[pid] not in domestic]
 
 
 def prepare(directory):
@@ -62,13 +60,16 @@ def prepare(directory):
         for message in opening["inbox"]:
             for key in ("title", "body"):
                 message[key] = message[key].replace(team["name"], "{club}")
+        if region != REGIONS[0]:
+            for key in ("players", "staff", "teams"):
+                opening[key] = state[key]
         regions[region] = opening
 
     roster = {key: names[key] for key in base["state"]["players"]}
     if not all(roster.values()):
         raise ValueError("Every career player needs a display name")
     data = {"base": base, "regions": regions,
-            "overseasFreeAgents": overseas_free_agents(world, base["state"]["players"])}
+            "overseasPlayers": overseas_players(world, base["state"]["players"])}
     (ASSETS / "career-opening.json.gz").write_bytes(gzip.compress(compact(data), mtime=0))
     (ASSETS / "player-handles.json").write_bytes(compact(roster))
     print(f"{len(regions)} regions, {len(roster)} named career players")

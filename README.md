@@ -1,11 +1,11 @@
 # 守望电竞经理存档编辑器
 
-用于《守望先锋电竞经理》的存档编辑器。可以导入游戏云码或 `OWEM1.` 长码，也可以从第一周创建新存档。
+用于《守望先锋电竞经理》的存档编辑器，目前适配游戏 v0.14.65。可以导入游戏云码或 `OWEM1.` 长码，也可以从第一周创建新存档。
 
 ## 下载与使用
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
-- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS 1.0.3 IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.3/owem-save-editor-ios-1.0.3.ipa)
+- **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[下载 iOS 1.0.4 IPA](https://github.com/NAM1B0/owem-save-editor/releases/download/v1.0.4/owem-save-editor-ios-1.0.4.ipa)
 - **B 站 Toy 版**。可直接在浏览器或 B 站 App 中使用。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
 
 ## 离线使用与网络权限
@@ -16,17 +16,17 @@
 
 ## 新建首周存档
 
-可选择赛区、队名、队徽和初始资金。可以空队开局，也可以在选手市场预签最多 8 人。自由选手默认采用首周空队的直接签约年薪，已有合同的选手沿用原年薪，两者均可手动调整。
+可选择赛区、队名、队徽和初始资金。可以空队开局，也可以在选手市场预签选手。名单容量默认 8 人，可手动扩至 12 人。自由选手默认采用首周空队的直接签约年薪，已有合同的选手沿用原年薪，两者均可调整至 0–9999 万。每位选手可预签 1–3 年，默认 2 年，当前赛季算第一年。
 
 ## 可修改内容
 
 | 页面 | 可以修改的内容 |
 | --- | --- |
-| 基础修改 | 资金、战术点、四种物资、图池默契、团队默契、声望、签约选手士气、俱乐部与建筑等级 |
-| 进阶修改 | 签约选手的六项能力、潜力、疲劳和年龄。潜力下限按位置权重计算并向上取整 |
+| 基础修改 | 资金、战术点、四种物资、仓库容量、图池默契、团队默契、声望、签约选手士气、俱乐部与建筑等级 |
+| 进阶修改 | 签约选手的六项能力、潜力、疲劳、年龄、挂牌状态与买家报价，以及赞助合同。潜力下限按位置权重计算并向上取整 |
 | 英雄熟练度 | 按选手与英雄编辑，支持最多 14 位小数的直接输入。HTML 版可按位置筛选，iOS 版可搜索英雄 |
 
-三个页面各有「一键拉满」。确认后会修改该页的全部项目，进阶和英雄页会覆盖所有签约选手。进阶页将疲劳降至 0、年龄降至 1 岁。此操作无法撤销。
+三个页面各有「一键拉满」。基础页把仓库扩到每种 18 件，并把四种训练物资的库存各写入 9999。进阶页拉满签约选手的能力和潜力，将疲劳降到 0、年龄降到 1 岁，保留挂牌和赞助合同。英雄页拉满所有签约选手的英雄池熟练度。此操作无法撤销。
 
 存档内容未改动时，直接导出会保留载入的长码，逐字符一致。修改后才重新压缩，未改动的 JSON 数字保留原始文本精度。
 
@@ -52,13 +52,13 @@ python 存档编辑器源码/build.py
 xcrun --sdk iphoneos --show-sdk-path
 python3 -m venv .venv
 .venv/bin/python -m pip install Pillow
-.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.3.ipa
-.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.3.ipa
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.4.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.4.ipa
 ```
 
 ### Windows 交叉构建
 
-准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。正式版使用 iPhoneOS 16.4 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
+准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。1.0.4 使用 iPhoneOS 16.5 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0 构建。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
 
 在仓库根目录运行下面的 PowerShell 命令，将工具和 SDK 路径改为本机实际路径。如果 LLVM 构建依赖额外的 DLL，也要让系统能找到这些 DLL。
 
@@ -70,8 +70,8 @@ python -m venv .venv
   --zig "C:\toolchains\zig\zig.exe" `
   --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
   --rcodesign "C:\toolchains\rcodesign.exe" `
-  --out owem-save-editor-ios-1.0.3.ipa
-& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.3.ipa
+  --out owem-save-editor-ios-1.0.4.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.4.ipa
 ```
 
 生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。

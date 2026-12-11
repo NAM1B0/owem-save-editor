@@ -41,8 +41,8 @@ const EditorModel = (() => {
   const thresholds = [0, 40, 100, 180, 280, 400, 550, 730, 940, 1200];
   function maximizeMessage(page) {
     const scope = {
-      basic: '所有资金、战术点、物资、图池和团队默契、俱乐部声望和等级、选手士气、俱乐部建筑等级都会被设为最高，正在施工的建筑直接完工。',
-      advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。',
+      basic: '仓库扩至每种 18 件，四种训练物资各设为 9999。资金、战术点、图池和团队默契、俱乐部声望和等级、选手士气、俱乐部建筑等级都会被设为最高，正在施工的建筑直接完工。',
+      advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。\n\n不会修改选手挂牌和赞助合同。',
       heroes: '所有签约选手的英雄池中，每个英雄的熟练度都设为 99。当前未选中的选手和筛选后未显示的英雄也会一起修改。'
     };
     return scope[page] + '\n\n确认后无法撤销此操作。';
@@ -276,6 +276,7 @@ const EditorModel = (() => {
       if (page === 'basic') {
         this.setNumber(clubPath('cash'), '999999');
         this.setNumber(clubPath('tp'), '99999');
+        this.setNumber(clubPath('storeLevel'), '3');
         for (const [key] of items) this.setNumber(clubPath('items', key), '9999');
         for (const [key] of modes) this.setMap(key, '100');
         for (const key of ['cohesion', 'reputation'])

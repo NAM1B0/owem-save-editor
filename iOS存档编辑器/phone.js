@@ -134,17 +134,18 @@ window.OWMobile = (() => {
       };
     }
     const minimum=()=>typeof cfg.min==='function'?cfg.min():cfg.min||0, digits=cfg.digits||0;
-    const read=()=>game.number(cfg.path);
+    const read=()=>game?.number(cfg.path) ?? '0';
     let typing=false, below=null;
     const refresh=()=>{
       const min=minimum(); rng.min=String(cfg.sliderMin ?? Math.min(cfg.max,min));rng.max=String(cfg.max);
-      input.disabled=rng.disabled=!!cfg.disabled||min>cfg.max;
+      input.disabled=rng.disabled=!game||!!cfg.disabled||min>cfg.max;
       const raw=read(), n=R.units(raw,digits);
-      if (!typing) input.value=n===null?'0':R.fixed(n,digits);
+      if (!typing) input.value=!game?'—':n===null?'0':R.fixed(n,digits);
       if (cfg.heroRow) input.style.setProperty('--value-width',Math.min(20,Math.max(7,input.value.length))+'ch');
       rng.value=cfg.sliderMin === undefined ? raw : Math.max(Math.min(min,cfg.max),Number(raw));
     };
     const commit=(v,saveNow)=>{
+      if(!game)return;
       const min=minimum(), clean=numeric(v);
       const value=clean===null?null:R.normalize(clean,digits,min,cfg.max);
       if(value===null||min>cfg.max){refresh();feedback('请输入有效数值。');return;}
@@ -210,12 +211,13 @@ window.OWMobile = (() => {
     row.append(el('strong','',label),controls,el('p','caption',caption));parent.append(row);
   }
   function basic() {
-    root.append(el('p','section-note','只修改基础数值'));
+    root.append(el('p','section-note','只修改存档基础经济数值'));
     const grid=el('div','columns'); root.append(grid);
     const money=group(grid,'money','资金与训练物资',true);
     field(money,{id:'cash',label:'资金（万）',path:cp('cash'),max:999999});
     field(money,{id:'tp',label:'战术点',path:cp('tp'),max:99999});
     for(const [id,name] of R.items)field(money,{id:'item-'+id,label:name,path:cp('items',id),max:9999});
+    money.append(ContractControls.storage(game, changed));
     const maps=group(grid,'maps','图池备战默契');
     for(const [id,name] of R.modes)field(maps,{id:'map-'+id,label:name,path:game.mapPath(id),max:100,write:v=>game.setMap(id,v)});
     if(!game.state.club.mappool)maps.append(el('p','section-note','首次设置会建立五项默契，其余项从 0 开始。'));
@@ -239,8 +241,10 @@ window.OWMobile = (() => {
     return p;
   }
   function advanced() {
-    root.append(el('p','section-note red','直接修改选手卡数值'));
-    const pl=choosePlayer();if(!pl)return;
+    root.append(el('p','section-note red','直接修改游戏本体的部分数值'));
+    const pl=choosePlayer();
+    ContractControls.advanced(root, game, pl, changed);
+    if(!pl)return;
     const rating=el('div','score'), number=el('strong');number.id='weighted';
     function score(){number.textContent=game.weighted(pl)?.display ?? '—';} score();watches.push(score);
     rating.append(el('span','','加权基础能力'),number);root.append(rating);
@@ -279,7 +283,8 @@ window.OWMobile = (() => {
       const block=el('div','empty'),mark=el('div','mark');mark.setAttribute('aria-hidden','true');
       mark.innerHTML='<svg viewBox="0 0 50 50" width="48" height="48"><path fill="#ffb347" d="M13 9h24l-4 7H9zm21 11h7L24 42h-8z"/><path fill="white" d="M12 20h16l-4 6H9zm-1 10h10l-4 6H8z"/></svg>';
       const button=el('button','modal-action','导入存档');button.onclick=()=>send('import');
-      block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴游戏云码或 OWEM1. 长码，也可以选择 TXT 文件。'),button);root.append(block);return;
+      block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴游戏云码或 OWEM1. 长码，也可以选择 TXT 文件。'),button);root.append(block);
+      return;
     }
     const meta=el('div','meta');meta.append(el('strong','',game.clubName),el('span','','第 '+(game.state.week??'—')+' 周'));root.append(meta);
     const maximize=el('button','modal-action maximize','一键拉满');

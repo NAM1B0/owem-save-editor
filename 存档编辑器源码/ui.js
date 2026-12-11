@@ -18,8 +18,8 @@
     lastAction = '等待导入';
   let watchers = [];
   const pages = {
-    basic: ['基础修改', '只修改基础数值'],
-    advanced: ['进阶修改', '直接修改选手卡数值'],
+    basic: ['基础修改', '只修改存档基础经济数值'],
+    advanced: ['进阶修改', '直接修改游戏本体的部分数值'],
     heroes: ['英雄熟练度', '每列一名签约选手，可按位置筛选']
   };
   const icons = {
@@ -399,6 +399,7 @@
     );
     for (const [key, name] of R.items)
       grid.append(field({ id: 'item-' + key, label: name, path: cp('items', key), max: 9999 }));
+    grid.append(ContractControls.storage(game, changed));
     const maps = card('图池备战默契', 'map', 'teal');
     const mg = sectionFields(maps.outer, true);
     for (const [k, name] of R.modes)
@@ -588,6 +589,7 @@
     );
     life.outer.append(note);
     layout.append(playerCard.outer, life.outer);
+    ContractControls.advanced(editor, game, pl, changed);
   }
   function heroPage() {
     const wrap = el('div', 'card hero-card'),

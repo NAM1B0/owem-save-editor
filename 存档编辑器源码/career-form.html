@@ -19,8 +19,13 @@
         <div id="career-funds"></div>
       </fieldset>
       <h3>选手市场 <small id="career-roster-count">0 / 8</small></h3>
-      <p class="career-note">可空队开局，也可以预签最多 8 人。集齐 1 名重装、2 名输出和 2 名支援后，按各位置的选择顺序安排首发。</p>
+      <p class="career-note">可空队开局，也可以预签最多 12 人。若想预签超过 8 人，请手动扩充选手名单容量到预签人数。集齐 1 名重装、2 名输出和 2 名支援后即可建队开始比赛。</p>
       <p class="career-note">自由选手默认年薪按首周空队的直接签约价填写，已有合同的选手沿用原年薪，均可手动修改。</p>
+      <div class="career-capacity">
+        <label for="career-capacity">选手名单容量</label>
+        <select id="career-capacity" aria-describedby="career-capacity-status"></select>
+      </div>
+      <p id="career-capacity-status" class="deal-error" role="status"></p>
       <div id="career-picked"></div>
       <div class="career-filters">
         <label>搜索选手<input type="search" id="career-search" placeholder="选手名、ID 或原战队" autocomplete="off"></label>
@@ -31,6 +36,6 @@
       <p class="career-note">生成后可继续调整资金、物资、默契、声望、俱乐部和建筑等级、能力、潜力与英雄熟练度等。</p>
       <button type="submit" id="career-create" class="button primary">生成并载入首周存档</button>
       <span role="status" id="career-status"></span>
-      <small class="career-credit">选手名册取自游戏 v0.14.61 图鉴，原始资料由 <a href="https://liquipedia.net/overwatch/" target="_blank" rel="noopener noreferrer">Liquipedia Overwatch</a> 提供（<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>）。</small>
+      <small class="career-credit">选手名册取自游戏 v0.14.65 图鉴，原始资料由 <a href="https://liquipedia.net/overwatch/" target="_blank" rel="noopener noreferrer">Liquipedia Overwatch</a> 提供（<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>）。</small>
     </form>
   </details>

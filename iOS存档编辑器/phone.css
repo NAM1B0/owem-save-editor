@@ -80,11 +80,20 @@ input[type=range]{display:block;width:100%;margin:0;height:44px;accent-color:var
 
 .meta .maximize{margin-inline-start:auto;padding-inline:.8rem}
 
-#setup-panel {
+#screen,#setup-panel {
   --paper:var(--surface); --line:var(--separator); --muted:var(--secondary);
   --ink:var(--label); --soft:var(--control); --burn:var(--accent);
   --font:-apple-system,sans-serif; --data:ui-monospace,monospace;
 }
+#screen .deal-field select,#screen .deal-field input {
+  min-height:44px;
+  background:var(--control);
+  color:var(--label);
+  -webkit-text-fill-color:currentColor;
+}
+.contracts-area .deal-button { min-height:44px; background:var(--control); color:var(--label) }
+.contracts-area .deal-primary { background:var(--accent-bg); color:var(--accent) }
+#screen .deal-error { color:var(--critical) }
 .save-notices { padding:.7rem; background:var(--surface); border-radius:.65rem; font-size:.9rem }
 .save-notices-heading { display:flex; align-items:center; gap:.6rem }
 .save-notices h2 { font-size:1rem }
