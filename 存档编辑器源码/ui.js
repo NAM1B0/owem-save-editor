@@ -55,7 +55,6 @@
     return svg;
   }
   document.querySelectorAll('[data-icon]').forEach((node) => node.prepend(icon(node.dataset.icon)));
-  for (const id of ['winston', 'tracer', 'kiriko']) $('cover-' + id).src = HERO_CATALOG[id].cover;
   const numberLabel = (n) => Number(n).toLocaleString('en-US');
   let messageTimer;
   function say(msg = '', error = false) {
@@ -642,6 +641,8 @@
       if (entry) {
         const img = el('img');
         img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
         img.src = entry.image;
         img.dataset.role = entry.role;
         tag.append(img);
@@ -697,9 +698,15 @@
     else heroPage();
     summary();
   }
+  const maximizeDialog = $('maximize-dialog');
   $('maximize-page').onclick = () => {
     if (!game || busy) return;
-    if (!window.confirm('确定要一键拉满吗？\n\n' + R.maximizeMessage(page))) return;
+    $('maximize-message').textContent = R.maximizeMessage(page);
+    maximizeDialog.showModal();
+  };
+  $('cancel-maximize').onclick = () => maximizeDialog.close();
+  $('confirm-maximize').onclick = () => {
+    maximizeDialog.close();
     game.maximizePage(page);
     renderPanel();
     say('已应用到' + pages[page][0] + '。');

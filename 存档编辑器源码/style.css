@@ -27,6 +27,18 @@ body {
   font: 15px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
 }
+/* The top gutter scrolls away with the header. Anchor and focus navigation
+   still place their targets below the App controls. */
+html[data-toy-container] {
+  overflow: hidden;
+}
+html[data-toy-container] body {
+  position: fixed;
+  inset: 0 var(--toy-right) var(--toy-bottom) var(--toy-left);
+  padding-top: var(--toy-top);
+  scroll-padding-top: var(--toy-top);
+  overflow: auto;
+}
 button,
 input,
 textarea,
@@ -342,6 +354,12 @@ svg.ico {
   color: #8f3028;
   background: #fbeae6;
   border-color: #e9b6ae;
+}
+html[data-toy-container] #feedback:not(:empty) {
+  --gap: max(14px, calc((100% - var(--toy-left) - var(--toy-right) - 1272px) / 2));
+  right: calc(var(--toy-right) + var(--gap));
+  bottom: calc(var(--toy-bottom) + 17px);
+  max-width: calc(100% - var(--toy-left) - var(--toy-right) - 2 * var(--gap));
 }
 .tab-bar {
   display: flex;
@@ -916,6 +934,13 @@ dialog {
 dialog::backdrop {
   background: #11283b60;
 }
+html[data-toy-container] dialog:modal {
+  inset: var(--toy-top) var(--toy-right) var(--toy-bottom) var(--toy-left);
+  margin: auto;
+  width: min(530px, calc(100% - var(--toy-left) - var(--toy-right) - 26px));
+  max-height: calc(100% - var(--toy-top) - var(--toy-bottom) - 26px);
+  overflow: auto;
+}
 .dialog-heading {
   display: flex;
   align-items: center;
@@ -924,6 +949,15 @@ dialog::backdrop {
 }
 .dialog-heading h2 {
   font-size: 20px;
+}
+#maximize-message {
+  white-space: pre-line;
+  margin: 0 0 18px;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .close {
   display: grid;

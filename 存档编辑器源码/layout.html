@@ -36,7 +36,20 @@
         </div>
       </div>
     </div>
-    <div class="squad-art" aria-hidden="true"><div class="slice slice-a"><img id="cover-winston" alt=""></div><div class="slice slice-b"><img id="cover-tracer" alt=""></div><div class="slice slice-c"><img id="cover-kiriko" alt=""></div></div>
+    <div class="squad-art" aria-hidden="true">
+      <picture class="slice slice-a">
+        <source media="(max-width: 760px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+        <img id="cover-winston" src="/*__COVER_WINSTON__*/" alt="" decoding="async">
+      </picture>
+      <picture class="slice slice-b">
+        <source media="(max-width: 760px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+        <img id="cover-tracer" src="/*__COVER_TRACER__*/" alt="" decoding="async">
+      </picture>
+      <picture class="slice slice-c">
+        <source media="(max-width: 760px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+        <img id="cover-kiriko" src="/*__COVER_KIRIKO__*/" alt="" decoding="async">
+      </picture>
+    </div>
   </section>
   <div id="feedback" role="status" aria-live="polite"></div>
   <nav class="tab-bar" role="tablist" aria-label="修改页面">
@@ -51,9 +64,18 @@
   <div class="endbar"><span>数字输入后按 Enter 或离开输入框即可应用。</span><a href="#console" data-icon="up">返回存档码</a></div>
 </main>
 <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title"></h2><button type="button" id="close-help" aria-label="关闭说明" class="close" data-icon="close"></button></div><div id="help-body"></div></dialog>
+<dialog id="maximize-dialog" aria-labelledby="maximize-title" aria-describedby="maximize-message">
+  <div class="dialog-heading"><h2 id="maximize-title">确定要一键拉满吗？</h2></div>
+  <p id="maximize-message"></p>
+  <div class="dialog-actions">
+    <button type="button" class="button subtle" id="cancel-maximize" autofocus>取消</button>
+    <button type="button" class="button primary" id="confirm-maximize">确认拉满</button>
+  </div>
+</dialog>
 <script>/*__PAKO__*/</script>
 <script>const HERO_CATALOG=/*__HEROES__*/;</script>
 <script>/*__CODEC__*/</script>
 <script>/*__MODEL__*/</script>
 <script>/*__UI__*/</script>
+<script>/*__TOY_CONTAINER__*/</script>
 </body></html>
