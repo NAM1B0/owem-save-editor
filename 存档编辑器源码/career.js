@@ -3,7 +3,7 @@ const CareerSetup = (() => {
   'use strict';
   const regions = { cn: '国服', kr: '韩国', jp: '日本', pac: '太平洋', na: '北美', emea: '欧洲中东非' };
   const minRoster = 8, maxRoster = 12;
-  const contractLengths = [1, 2, 3];
+  const maxContractYears = 99;
   const defaultContractYears = 2;
   const maxContractSalary = 9999;
   const funding = {
@@ -30,6 +30,7 @@ const CareerSetup = (() => {
       const bytes = Uint8Array.from(atob(CAREER_OPENING), char => char.charCodeAt(0));
       data = JSON.parse(new TextDecoder().decode(pako.ungzip(bytes)));
       data.overseasPlayers = new Set(data.overseasPlayers);
+      data.domesticPlayers = new Set(data.domesticPlayers);
     }
     return data;
   }
@@ -77,14 +78,14 @@ const CareerSetup = (() => {
   }
 
   // Market's direct-sign offer for the empty opening club: two seasons, no promised role or bonus.
-  function openingSalary(player, region, seed) {
+  function openingSalary(player, region, seed, perks = {}) {
     if (player.contract) return player.contract.salary;
     const rating = Math.round(ability(player));
-    const reputation = opening().base.state.teams.club.reputation;
+    const reputation = Math.min(100, opening().base.state.teams.club.reputation + 6 * (perks.rep || 0));
     const base = Math.max(3, Math.round(8 * 1.13 ** (rating - 60)));
     const gap = Math.min(40, Math.max(0, rating - 55 - reputation));
     const domesticAsk = Math.round(base * (1 + gap / 30));
-    const ask = Math.round(domesticAsk * overseasMultiplier(player, rating, region, seed));
+    const ask = Math.round(domesticAsk * (1 - .05 * (perks.scout || 0)) * overseasMultiplier(player, rating, region, seed));
 
     const priorities = contractPriorities(player, rating);
     const weight = key => key === priorities[0] ? 1.6 : key === priorities[1] ? 1.3 : 1;
@@ -134,16 +135,20 @@ const CareerSetup = (() => {
       if (!player || !Number.isInteger(salary) || salary < 0 || salary > maxContractSalary) {
         throw Error('请检查预签选手与合同年薪（0–' + maxContractSalary + ' 万）。');
       }
-      if (!contractLengths.includes(years)) throw Error('合同年限须为 1、2 或 3 年。');
+      if (!Number.isInteger(years) || years < 1 || years > maxContractYears) {
+        throw Error('合同年限须为 1–99 年的整数。');
+      }
       player.teamId = state.club.teamId;
       player.contract = {salary, until: state.season + years - 1, promise: null};
+      if (selection?.bet) player.contract.bet = ModeRules.betTerms(state.date);
       player.tenure = 0;
       byRole[player.role].push(id);
     }
     if (byRole.tank.length && byRole.dps.length >= 2 && byRole.support.length >= 2) {
       state.club.lineup = [byRole.tank[0], ...byRole.dps.slice(0, 2), ...byRole.support.slice(0, 2)];
     }
-    return {summary, state};
+    const record = {summary, state};
+    return settings.config ? ModeRules.initialize(record, settings.config, [...roster.keys()]) : record;
   }
 
   function mount(hasCurrent, loadCareer) {
@@ -180,51 +185,92 @@ const CareerSetup = (() => {
       const template = opening();
       return {...template.base.state, ...template.regions[$('career-region').value]};
     }
+    const carried = () => mode.config.mode === 'legacy' && mode.config.run.carried;
+    const occupied = () => picked.size + Number(!!carried() && !picked.has(carried()));
     function selectedSalary(id) {
-      return picked.get(id).salary ?? boundSalary(openingSalary(marketState().players[id], $('career-region').value, seed));
+      return picked.get(id).salary ?? boundSalary(openingSalary(marketState().players[id], $('career-region').value, seed, mode.config.mode === 'legacy' ? mode.config.run.perks : {}));
     }
     function updateRosterCount() {
-      $('career-roster-count').textContent = picked.size + ' / ' + capacity;
+      $('career-roster-count').textContent = occupied() + ' / ' + capacity + (carried() ? '（含老部下）' : '');
       capacityStatus.textContent = '';
+    }
+    const betAll = $('career-bet-all'), regularAll = $('career-regular-all');
+    const contractError = $('career-contract-error');
+    function changeContracts(ids, bet) {
+      const players = ids
+        .filter(id => picked.has(id) && !!picked.get(id).bet !== bet)
+        .map(id => ({id, name: PLAYER_HANDLES[id], salary: selectedSalary(id)}));
+      if (!players.length) return;
+      if (players.some(p => !Number.isInteger(p.salary))) {
+        contractError.textContent = '请先填写有效的预签年薪。';
+        contractError.scrollIntoView({block: 'nearest'});
+        return;
+      }
+      ModeUI.confirmConversion(marketState().date, bet, players, changes => {
+        for (const {id, next} of changes) {
+          const contract = picked.get(id);
+          if (contract && !!contract.bet !== bet) {
+            contract.salary = next;
+            contract.bet = bet;
+          }
+        }
+        renderPicked();
+        mode.salaryChanged();
+      }, true);
+    }
+    betAll.onclick = () => changeContracts([...picked.keys()], true);
+    regularAll.onclick = () => changeContracts([...picked.keys()], false);
+
+    function contractInput(name, caption, key, current, min, max, apply) {
+      const label = node('label', caption), input = document.createElement('input');
+      Object.assign(input, {type: 'number', min, max, step: 1, inputMode: 'numeric', required: true});
+      input.dataset.field = key;
+      input.value = Number.isFinite(current) ? String(current) : '';
+      input.setAttribute('aria-label', name + caption);
+      input.oninput = () => {
+        const value = input.valueAsNumber;
+        const limited = Math.max(min, Math.min(max, Math.trunc(value)));
+        if (Number.isFinite(limited) && limited !== value) input.value = String(limited);
+        apply(limited);
+      };
+      label.append(input);
+      return label;
     }
     function renderPicked() {
       const out = $('career-picked');
       out.replaceChildren();
       updateRosterCount();
+      contractError.textContent = '';
+      const count = [...picked.values()].filter(c => c.bet).length;
+      betAll.disabled = count === picked.size;
+      regularAll.disabled = count === 0;
+      $('career-bet-count').textContent = picked.size ? '对赌 ' + count + ' / ' + picked.size : '';
       for (const [id, contract] of picked) {
-        const row = node('div', ''), salaryLabel = node('label', '年薪（万）');
-        const name = PLAYER_HANDLES[id];
+        const row = node('div', ''), name = PLAYER_HANDLES[id];
         row.className = 'career-player selected-player';
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.min = '0';
-        input.max = String(maxContractSalary);
-        input.inputMode = 'numeric';
-        input.required = true;
-        const salary = selectedSalary(id);
-        input.value = Number.isFinite(salary) ? String(salary) : '';
-        input.setAttribute('aria-label', name + '年薪（万）');
-        input.oninput = () => {
-          const value = input.valueAsNumber;
-          const limited = boundSalary(value);
-          if (Number.isFinite(limited) && limited !== value) input.value = String(limited);
-          contract.salary = limited;
-        };
-        salaryLabel.append(input);
-        const yearsLabel = node('label', '合同年限');
-        const years = document.createElement('select');
-        for (const length of contractLengths) years.add(new Option(length + ' 年', String(length)));
-        years.value = String(contract.years);
-        years.setAttribute('aria-label', name + '合同年限');
-        years.onchange = () => { contract.years = Number(years.value); };
-        yearsLabel.append(years);
+        const salaryLabel = contractInput(name, '年薪（万）', 'salary', selectedSalary(id), 0, maxContractSalary, value => {
+          contract.salary = value;
+          contractError.textContent = '';
+          mode.salaryChanged();
+        });
+        const yearsLabel = contractInput(name, '合同年限', 'years', contract.years, 1, maxContractYears, value => {
+          contract.years = value;
+        });
+        const toggle = button(contract.bet ? '转为常规合同' : '转为对赌合同', () => changeContracts([id], !contract.bet));
+        toggle.classList.add('career-switch');
+        toggle.setAttribute('aria-label', '将 ' + name + ' ' + toggle.textContent);
         const remove = button('移除', () => {
           picked.delete(id);
           renderPicked();
           renderMarket();
+          if (mode.rosterChanged()) capacityStatus.textContent = '阵容换血已取消。请先预签至少五名选手！';
         });
         remove.setAttribute('aria-label', '移除 ' + name);
-        row.append(node('strong', name), salaryLabel, yearsLabel, remove);
+        remove.classList.add('career-remove');
+        const playerLabel = node('strong', name);
+        playerLabel.append(node('small', contract.bet ? '对赌合同' : '常规合同'));
+        row.dataset.contract = contract.bet ? 'bet' : 'regular';
+        row.append(playerLabel, salaryLabel, yearsLabel, toggle, remove);
         out.append(row);
       }
     }
@@ -249,9 +295,10 @@ const CareerSetup = (() => {
         const row = node('div', ''), label = node('div', '');
         row.className = 'career-player';
         label.append(node('strong', name), node('small', EditorModel.roles[p.role] + ' · ' + team));
-        const pick = button(picked.has(p.id) ? '已预签' : '预签', () => {
+        const isCarry = p.id === carried();
+        const pick = button(isCarry ? '老部下' : picked.has(p.id) ? '已预签' : '预签', () => {
           if (picked.has(p.id)) return;
-          if (picked.size >= capacity) {
+          if (occupied() >= capacity) {
             capacityStatus.textContent = capacity < maxRoster
               ? '已达到 ' + capacity + ' 人的名单上限。请手动扩充选手名单容量后再预签。'
               : '名单容量已达上限 12 人。请先移除一名选手，再预签其他选手。';
@@ -261,9 +308,10 @@ const CareerSetup = (() => {
           picked.set(p.id, {salary: null, years: defaultContractYears});
           renderPicked();
           renderMarket();
+          mode.rosterChanged();
         });
-        pick.disabled = picked.has(p.id);
-        pick.setAttribute('aria-label', (picked.has(p.id) ? '已预签 ' : '预签 ') + name);
+        pick.disabled = isCarry || picked.has(p.id);
+        pick.setAttribute('aria-label', (isCarry ? '老部下 ' : picked.has(p.id) ? '已预签 ' : '预签 ') + name);
         row.append(label, node('span', '能力 ' + Math.round(score)), pick);
         results.append(row);
       }
@@ -280,9 +328,9 @@ const CareerSetup = (() => {
     rosterCapacity.value = String(capacity);
     rosterCapacity.onchange = () => {
       const size = Number(rosterCapacity.value);
-      if (size < picked.size) {
+      if (size < occupied()) {
         rosterCapacity.value = String(capacity);
-        capacityStatus.textContent = '已预签 ' + picked.size + ' 人。请先移除选手，再降低名单容量。';
+        capacityStatus.textContent = '已占用 ' + occupied() + ' 个位置。请先移除选手，再降低名单容量。';
         return;
       }
       capacity = size;
@@ -317,13 +365,27 @@ const CareerSetup = (() => {
     };
     for (const field of ['short','emblem','shape','color']) $('career-' + field).oninput = updateBadge;
     updateBadge();
+    const mode = ModeUI.setup($('career-mode'), {
+      getState: marketState,
+      getSeed: () => seed,
+      getSigned: () => [...picked.keys()],
+      getSalary: selectedSalary,
+      onRoster() {
+        renderPicked();
+        renderMarket();
+        if (picked.has(carried())) capacityStatus.textContent = '老部下已在预签名单中，请移除重复预签。';
+        else if (occupied() > capacity) capacityStatus.textContent = '名单已满，请为老部下腾出一个位置。';
+      }
+    });
+    for(const choice of form.querySelectorAll('input[name=difficulty]')) choice.onchange=()=>mode.draw();
     $('career-region').onchange = () => {
+      mode.draw();
       records = null;
       page = 0;
       renderPicked();
       renderMarket();
     };
-    setup.ontoggle = () => { if (setup.open) { renderPicked(); renderMarket(); } };
+    setup.ontoggle = () => { if (setup.open) { mode.draw(); renderPicked(); renderMarket(); } };
     for (const field of ['search','role']) $('career-' + field).oninput = () => { page = 0; renderMarket(); };
     $('career-prev').onclick = () => { page--; renderMarket(); };
     $('career-next').onclick = () => { page++; renderMarket(); };
@@ -341,7 +403,8 @@ const CareerSetup = (() => {
         settings.short = settings.short.toUpperCase();
         settings.difficulty = form.elements.namedItem('difficulty').value;
         settings.capacity = capacity;
-        const roster = new Map(Array.from(picked, ([id, {years}]) => [id, {salary: selectedSalary(id), years}]));
+        settings.config = mode.config;
+        const roster = new Map(Array.from(picked, ([id, {years, bet}]) => [id, {salary: selectedSalary(id), years, bet}]));
         loadCareer(create(settings, roster, seed));
         seed = randomSeed();
         $('career-status').textContent = '';
@@ -363,6 +426,9 @@ const CareerSetup = (() => {
     $('career-accept').onclick = () => { replace.close(); generate(); };
     $('career-search').onkeydown = event => { if (event.key === 'Enter') event.preventDefault(); };
   }
-  return {mount, create, gameHash, overseasMultiplier};
+  function isDomestic(id) {
+    return opening().domesticPlayers.has(id);
+  }
+  return {mount, create, funding, ability, gameHash, overseasMultiplier, isDomestic};
 })();
 

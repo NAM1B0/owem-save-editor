@@ -58,9 +58,9 @@ def render_page(files=None):
     sponsors = json.dumps(json.loads(read("assets/sponsors.json")), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     career_data = f'const SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={names};\nconst CAREER_OPENING="{encoded}";'
 
-    stylesheet = fill(read("style.css"), "/*__CAREER_CSS__*/", read("career.css").rstrip())
+    stylesheet = fill(read("style.css"), "/*__CAREER_CSS__*/", read("career.css").rstrip() + "\n" + read("mode.css"))
     library = "/*\n" + read("assets/pako.LICENSE") + "\n*/\n" + read("assets/pako.min.js")
-    modules = [read(name) for name in ("codec.js", "cloud.js", "model.js", "career.js", "contracts.js", "contract-controls.js", "ui.js", "toy-container.js")]
+    modules = [read(name) for name in ("codec.js", "cloud.js", "model.js", "career.js", "contracts.js", "contract-controls.js", "mode-rules.js", "mode-ui.js", "ui.js", "toy-container.js")]
     if files is None:
         scripts = [library, catalog_script, career_data, *modules]
         if any("</script" in code.lower() for code in scripts):

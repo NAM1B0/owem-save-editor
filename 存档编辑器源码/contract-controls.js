@@ -138,11 +138,13 @@ const ContractControls = (() => {
     }
     render(); parent.append(panel);
   }
-  function listing(parent,game,pl,changed) {
+  function listing(parent,game,pl,changed,watchers) {
     const panel=node('section','contract-panel');
     panel.setAttribute('aria-label','选手挂牌');
-    let editing=false;
+    let editing=false,refreshBuyer;
+    watchers.push(()=>refreshBuyer?.());
     function redraw() {
+      refreshBuyer=null;
       panel.replaceChildren(node('h3','','选手挂牌'));
       if (!pl) {
         panel.append(node('p','deal-note',game?'当前俱乐部还没有签约选手。':'导入存档后显示选手的挂牌状态与报价。'));
@@ -152,36 +154,60 @@ const ContractControls = (() => {
         panel.append(node('p','deal-note',pl.name+' 当前无法挂牌。'));return;
       }
       const listed=C.listing(game,pl.id),bid=listed?.bid;
+      const team=bid && game.state.teams[bid.team];
       const head=node('div','deal-head'),desc=node('div'),actions=node('div','deal-buttons');
       desc.append(node('strong','',pl.name),node('p','deal-note',bid?
-        (game.state.teams[bid.team]?.name ?? '未知买家')+' 出价 '+bid.fee+' 万':listed?'已挂牌，等待买家':'未挂牌'));
+        (team?.name || team?.short || bid.team || '未知战队')+' 出价 '+bid.fee+' 万':listed?'已挂牌，等待报价':'未挂牌'));
       if (!editing) {
-        if (listed) actions.append(action(bid?'编辑买家报价':'新增买家报价',()=>{editing=true;redraw();}));
+        if (listed) actions.append(action(bid?'编辑转会费':'新增报价',()=>{editing=true;redraw();}));
         actions.append(action(listed?'撤牌':'挂牌',()=>{
           C.setListed(game,pl.id,!listed);redraw();changed();
         }));
       }
       head.append(desc,actions);panel.append(head);
       if (!editing) return;
-      const buyers=Object.entries(game.state.teams).filter(([id])=>id!==game.teamId)
-        .map(([id,t])=>[id,t.name ?? t.short ?? id]).sort((a,b)=>a[1].localeCompare(b[1],'zh-CN'));
-      const form=node('form','deal-form'),grid=node('div','deal-fields');
-      const buyer=pick(buyers,bid?.team),fee=amount(9999);
-      buyer.required=true;
-      if (!bid) {buyer.add(new Option('选择买家',''),0);buyer.value='';}
+      const form=node('form','deal-form'),fee=amount(9999);
       const estimated=C.estimate(game,pl).fee;
       fee.value=bid?.fee ?? estimated;
-      grid.append(field('买家',buyer),field('转会费（万）',fee));form.append(grid);
+      let buyer;
+      const manual=node('div');
+      manual.hidden=true;
+      form.append(manual);
+      form.append(field('转会费（万）',fee));
       if (bid) form.append(action('使用游戏估价（'+estimated+' 万）',()=>{fee.value=estimated;}));
       const close=()=>{editing=false; redraw();};
-      buttons(form,'保存报价',()=>{C.saveBid(game,pl,buyer.value,fee.valueAsNumber);close();changed();},close);
+      buttons(form,'保存报价',()=>{C.saveBid(game,pl,fee.valueAsNumber,buyer?.value);close();changed();},close);
+      const save=form.querySelector('button[type="submit"]');
+      // Changing abilities while the form is open can change which teams qualify.
+      refreshBuyer=()=>{
+        const automatic=C.bidTeam(game,pl)!==null;
+        if (manual.hidden===automatic) return;
+        manual.hidden=automatic;
+        manual.replaceChildren();
+        buyer=null;
+        save.disabled=false;
+        if (automatic) return;
+        const teams=Object.entries(game.state.teams)
+          .filter(([id])=>C.otherTeam(game,id))
+          .map(([id,t])=>[id,t.name || t.short || id])
+          .sort((a,b)=>a[1].localeCompare(b[1],'zh-CN'));
+        if (!teams.length) {
+          manual.append(node('p','deal-note','存档中没有其他战队，无法新增报价。'));
+          save.disabled=true;
+          return;
+        }
+        buyer=pick([['','请选择战队'],...teams]);
+        buyer.required=true;
+        manual.append(node('p','deal-note','暂无符合条件的战队，请手动选择买家。'),field('买家',buyer));
+      };
+      refreshBuyer();
       panel.append(form);
     }
     redraw();parent.append(panel);
   }
-  function advanced(parent,game,pl,changed) {
+  function advanced(parent,game,pl,changed,watchers) {
     const area=node('div','contracts-area');
-    listing(area,game,pl,changed);
+    listing(area,game,pl,changed,watchers);
     sponsors(area,game,changed);
     parent.append(area);
   }

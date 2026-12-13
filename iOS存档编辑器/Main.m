@@ -590,7 +590,7 @@ static NSString *OWContinuousCode(NSString *display) {
     if(![scene isKindOfClass:UIWindowScene.class])return;
     self.workspace=[OWWorkspace new];
     NSMutableArray *tabs=[NSMutableArray array];
-    NSArray *pages=@[@[@"basic",@"基础修改",@"slider.horizontal.3"],@[@"advanced",@"进阶修改",@"person.crop.rectangle"],@[@"heroes",@"英雄熟练度",@"scope"]];
+    NSArray *pages=@[@[@"basic",@"基础修改",@"slider.horizontal.3"],@[@"advanced",@"进阶修改",@"person.crop.rectangle"],@[@"heroes",@"英雄熟练度",@"scope"],@[@"mode",@"模式专属修改",@"trophy"]];
     for(NSArray *page in pages) {
         OWPane *p=[OWPane new];p.workspace=self.workspace;p.section=page[0];p.title=page[1];
         UINavigationController *n=[[UINavigationController alloc] initWithRootViewController:p];

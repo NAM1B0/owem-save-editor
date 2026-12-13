@@ -4,11 +4,10 @@ The fixture directory contains fresh-{cn,kr,jp,pac,na,emea}.json (a JSON
 summary/state pair or a single-record database export) and world-data.txt
 (the game's public data/world.json.js). No session or cloud data is used.
 
-The included inputs to build.py target v0.14.65 (b5e07d14, 2026-12-11):
+The included inputs to build.py target v0.14.68 (21fe45ed, 2026-12-12):
 https://www.bilibili.com/toy/lp3mYlLgix06CRkk
 The public roster credits Liquipedia Overwatch (CC BY-SA 3.0 for text).
-We retain display handles and the overseas pricing classification for players
-in an actual first-week career.
+We retain display handles, overseas pricing and domestic roster eligibility.
 Each region uses its own fresh teams, players, staff, fixtures and mail. No personal save is distributed.
 """
 import argparse
@@ -24,12 +23,26 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+DOMESTIC = {"china", "cn", "taiwan", "tw", "hong kong", "hk", "macau", "mo"}
+
+
 def overseas_players(world, players):
-    # In this snapshot the free-agent roster uses the full names China and Taiwan.
-    domestic = {"china", "cn", "taiwan", "tw", "hong kong", "hk", "macau", "mo"}
     countries = {row["id"]: (row.get("country") or "").strip().casefold()
                  for row in world["players"]}
-    return [pid for pid, player in players.items() if countries[pid] and countries[pid] not in domestic]
+    return [pid for pid in players if countries[pid] and countries[pid] not in DOMESTIC]
+
+
+def domestic_players(world):
+    # The import quota falls back to original region when nationality is missing.
+    # The pricing rule above does not use that fallback.
+    regions = {team["id"]: team["region"] for team in world["teams"]}
+    result = []
+    for player in world["players"] + world.get("owl", []):
+        country = (player.get("country") or "").strip().casefold()
+        region = regions.get(player["team"]) if player.get("team") else player.get("region")
+        if country in DOMESTIC or (not country and region == "cn"):
+            result.append(player["id"])
+    return result
 
 
 def prepare(directory):
@@ -69,7 +82,8 @@ def prepare(directory):
     if not all(roster.values()):
         raise ValueError("Every career player needs a display name")
     data = {"base": base, "regions": regions,
-            "overseasPlayers": overseas_players(world, base["state"]["players"])}
+            "overseasPlayers": overseas_players(world, base["state"]["players"]),
+            "domesticPlayers": domestic_players(world)}
     (ASSETS / "career-opening.json.gz").write_bytes(gzip.compress(compact(data), mtime=0))
     (ASSETS / "player-handles.json").write_bytes(compact(roster))
     print(f"{len(regions)} regions, {len(roster)} named career players")

@@ -42,7 +42,7 @@ const EditorModel = (() => {
   function maximizeMessage(page) {
     const scope = {
       basic: '仓库扩至每种 18 件，四种训练物资各设为 9999。资金、战术点、图池和团队默契、俱乐部声望和等级、选手士气、俱乐部建筑等级都会被设为最高，正在施工的建筑直接完工。',
-      advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。\n\n不会修改选手挂牌和赞助合同。',
+      advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。\n\n不会修改选手合同、挂牌和赞助合同。',
       heroes: '所有签约选手的英雄池中，每个英雄的熟练度都设为 99。当前未选中的选手和筛选后未显示的英雄也会一起修改。'
     };
     return scope[page] + '\n\n确认后无法撤销此操作。';
@@ -141,6 +141,14 @@ const EditorModel = (() => {
       this.teamId = s.club.teamId;
       this.team = s.teams[this.teamId];
       this.clubName = String(this.team.name || doc.data.summary?.clubName || '俱乐部');
+      this.manualPotential = new Map();
+      this.potentialConflicts = new Set();
+      this.cancelledBuilds = new Set();
+      this.mapTouched = new Set();
+      this.refreshRoster();
+    }
+    refreshRoster() {
+      const s = this.state;
       this.roster = Object.entries(s.players)
         .filter(([, p]) => isRecord(p) && p.teamId === this.teamId)
         .map(([id, p]) => ({
@@ -151,10 +159,6 @@ const EditorModel = (() => {
         }));
       const order = { tank: 0, dps: 1, support: 2 };
       this.roster.sort((a, b) => (order[a.role] ?? 3) - (order[b.role] ?? 3));
-      this.manualPotential = new Map();
-      this.potentialConflicts = new Set();
-      this.cancelledBuilds = new Set();
-      this.mapTouched = new Set();
     }
     number(path, fallback = '0') {
       const raw = this.doc.raw(path);
@@ -273,6 +277,7 @@ const EditorModel = (() => {
       this.syncPotential(pl);
     }
     maximizePage(page) {
+      if (page === 'mode') return ModeRules.maximize(this);
       if (page === 'basic') {
         this.setNumber(clubPath('cash'), '999999');
         this.setNumber(clubPath('tp'), '99999');

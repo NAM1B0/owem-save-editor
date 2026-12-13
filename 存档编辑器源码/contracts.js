@@ -1,4 +1,4 @@
-/* Save rules used by both editors, based on the v0.14.65 career simulation. */
+/* Save rules shared by the HTML, Toy and iOS editors. */
 const Contracts = (() => {
   'use strict';
   const slots = {chest:'主冠名', base:'基地合作', supply:'官方供应商'};
@@ -189,6 +189,41 @@ const Contracts = (() => {
     if (on && !listing(game,id)) game.doc.put(listPath(id),'{}');
     if (!on) game.doc.put(listPath(id),undefined);
   }
+  function listingDraws(game,id) {
+    const draw=random(CareerSetup.gameHash(game.state.seed,'list',id,game.state.week));
+    // Manually adding a bid skips the weekly chance check, but consumes its draw.
+    draw();
+    return {team:draw(),fee:draw()};
+  }
+  function otherTeam(game,id) {
+    return typeof id==='string' && id!=='' && id!==game.teamId &&
+      Object.hasOwn(game.state.teams,id) && !!game.state.teams[id];
+  }
+  function bidTeam(game,pl) {
+    const bid=listing(game,pl.id)?.bid;
+    if (bid && bid.lapses>game.state.week && otherTeam(game,bid.team)) return bid.team;
+    const starters={tank:1,dps:2,support:2};
+    const overall=rating(game,pl);
+    const squads=new Map();
+    for (const player of Object.values(game.state.players)) {
+      if (!player?.teamId || player.teamId===game.teamId) continue;
+      if (!squads.has(player.teamId)) squads.set(player.teamId,[]);
+      squads.get(player.teamId).push(player);
+    }
+    // Keep the save's team order: the draw selects an index in this exact pool.
+    const candidates=Object.values(game.state.teams).filter(team=>{
+      const squad=squads.get(team?.id);
+      if (!squad || squad.length<5) return false;
+      if (team.region==='cn' && !CareerSetup.isDomestic(pl.id) &&
+          squad.filter(p=>!CareerSetup.isDomestic(p.id)).length>=2) return false;
+      const sameRole=squad.filter(p=>p.role===pl.role);
+      return sameRole.length<=starters[pl.role] || sameRole.some(p=>rating(game,p)<overall);
+    });
+    const owcs=candidates.filter(team=>team.tier==='owcs');
+    const pool=owcs.length ? owcs : candidates;
+    if (!pool.length) return null;
+    return pool[Math.floor(listingDraws(game,pl.id).team*pool.length)].id;
+  }
   function estimate(game,pl) {
     const p=game.state.players[pl.id],ovr=rating(game,pl);
     const salary=Math.max(3,Math.round(8*1.13**(ovr-60)));
@@ -197,20 +232,21 @@ const Contracts = (() => {
     const ageFactor=age<=21?1+(potential-ovr)/40:age>=27?.75:1;
     const worth=Math.round(salary*2.2*ageFactor*CareerSetup.overseasMultiplier(p,ovr,game.team.region,game.state.seed));
     const basis=Math.round(worth*.5*(.08+.92*Math.min(1,(p.tenure??0)/52))*(p.contract.bet?.5:1));
-    const draw=random(CareerSetup.gameHash(game.state.seed,'list',pl.id,game.state.week));
-    draw(); draw();
-    const fee=Math.round(basis*(.85+draw()*(1.1-.85)));
+    const fee=Math.round(basis*(.85+listingDraws(game,pl.id).fee*(1.1-.85)));
     return {salary,fee:Math.max(0,Math.min(9999,fee))};
   }
-  function saveBid(game,pl,team,fee) {
+  function saveBid(game,pl,fee,manualTeam) {
     const path=listPath(pl.id);
-    if (!eligible(game,pl.id) || !listing(game,pl.id) || !Object.hasOwn(game.state.teams,team) ||
-        team===game.teamId || !validAmount(fee,9999)) throw Error('请检查挂牌选手、买家和转会费。');
+    const current=listing(game,pl.id);
+    if (!eligible(game,pl.id) || !current || !validAmount(fee,9999))
+      throw Error('请检查挂牌状态和转会费。');
+    const team=bidTeam(game,pl) ?? manualTeam;
+    if (!otherTeam(game,team)) throw Error('请选择其他战队。');
     const salary=estimate(game,pl).salary;
     if (!Number.isFinite(salary)) throw Error('选手能力过高，游戏无法计算有效的新年薪。');
     const listed=new ArchiveCodec.SourceJSON(game.doc.raw(path));
     listed.put(['bid'],patchObject(listed.raw(['bid']),{team,fee,salary,lapses:game.state.week+1}));
     game.doc.put(path,listed.serialize());
   }
-  return {slots,catalog,brandOf,active,position,brands,offers,defaultDeal,goalText,goalOptions,saveDeal,eligible,listing,setListed,estimate,saveBid};
+  return {slots,catalog,brandOf,active,position,brands,offers,defaultDeal,goalText,goalOptions,saveDeal,eligible,listing,setListed,estimate,otherTeam,bidTeam,saveBid};
 })();

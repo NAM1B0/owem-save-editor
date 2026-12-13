@@ -23,6 +23,7 @@
     heroes: ['英雄熟练度', '每列一名签约选手，可按位置筛选']
   };
   const icons = {
+    trophy:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-5 1h10"/>',
     in: '<path d="M12 3v11m-4-4 4 4 4-4M4 15v5h16v-5"/>',
     out: '<path d="M12 15V4m-4 4 4-4 4 4M4 15v5h16v-5"/>',
     copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V4H4v12h4"/>',
@@ -82,7 +83,7 @@
     const hasCode = !!game && !n && !typedCode && !!currentCode;
     $('import').disabled = busy;
     $('export').disabled = !game || busy;
-    $('maximize-page').disabled = !game || busy || (page !== 'basic' && !game.roster.length);
+    $('maximize-page').disabled = !game || busy || (!['basic','mode'].includes(page) && !game.roster.length);
     $('copy').disabled = !hasCode || busy;
     $('download').disabled = !hasCode || busy;
     $('career-setup').inert = busy;
@@ -90,7 +91,7 @@
     $('code-state').textContent = typedCode ? '文本待导入' : n ? '有修改待导出' : lastAction;
     const info = $('club-summary');
     info.replaceChildren();
-    if (game) {
+    if (game && page!=='mode') {
       info.append(
         el('strong', '', game.clubName),
         el('span', 'chip', '第 ' + (game.state.week ?? '—') + ' 周')
@@ -135,7 +136,7 @@
         el(
           'p',
           '',
-          '基础能力等于六项属性分别乘以对应位置的权重，再相加。权重由第 62 周和第 79 周存档反推。'
+          '基础能力等于六项属性分别乘以对应位置的权重，再相加。权重由实机游玩存档反推。'
         ),
         helpTable(
           ['位置', ...R.attrs.map((a) => a[1])],
@@ -589,7 +590,8 @@
     );
     life.outer.append(note);
     layout.append(playerCard.outer, life.outer);
-    ContractControls.advanced(editor, game, pl, changed);
+    ModeUI.contracts(editor, game, pl, changed, renderPanel);
+    ContractControls.advanced(editor, game, pl, changed, watchers);
   }
   function heroPage() {
     const wrap = el('div', 'card hero-card'),
@@ -695,7 +697,12 @@
     credit.append(source);
     wrap.append(credit);
   }
+  function modeHeading() {
+    pages.mode=ModeRules.describe(game);
+    if(page==='mode') $('page-desc').textContent=pages.mode[1];
+  }
   function renderPanel() {
+    modeHeading();
     watchers = [];
     editor.replaceChildren();
     $('page-title').textContent = pages[page][0];
@@ -709,19 +716,20 @@
     }
     if (page === 'basic') basic();
     else if (page === 'advanced') advanced();
+    else if(page==='mode') ModeUI.mode(editor,game,changed,modeHeading);
     else heroPage();
     summary();
   }
   const maximizeDialog = $('maximize-dialog');
   $('maximize-page').onclick = () => {
     if (!game || busy) return;
-    $('maximize-message').textContent = R.maximizeMessage(page);
+    $('maximize-message').textContent = page==='mode' ? ModeRules.message(game) : R.maximizeMessage(page);
     maximizeDialog.showModal();
   };
   $('cancel-maximize').onclick = () => maximizeDialog.close();
   $('confirm-maximize').onclick = () => {
     maximizeDialog.close();
-    game.maximizePage(page);
+    try { game.maximizePage(page); } catch(error) { say(error.message,true); return; }
     renderPanel();
     say('已应用到' + pages[page][0] + '。');
   };
@@ -734,13 +742,13 @@
     tab.onkeydown = (e) => {
       const j =
         e.key === 'ArrowRight'
-          ? (i + 1) % 3
+          ? (i + 1) % tabs.length
           : e.key === 'ArrowLeft'
-            ? (i + 2) % 3
+            ? (i + tabs.length - 1) % tabs.length
             : e.key === 'Home'
               ? 0
               : e.key === 'End'
-                ? 2
+                ? tabs.length - 1
                 : -1;
       if (j >= 0) {
         e.preventDefault();
@@ -824,6 +832,7 @@
     summary();
     say('正在生成存档码…');
     try {
+      ModeRules.validate(game);
       const json = game.doc.serialize();
       await nextPaint();
       const unchanged = json === game.doc.text;

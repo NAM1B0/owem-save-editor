@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 DESKTOP = HERE.parent / "存档编辑器源码"
 BUNDLE_ID = "io.github.nam1b0.owemsaveeditor"
 EXECUTABLE = "OWEMEditor"
-VERSION = "1.0.4"
+VERSION = "1.0.5"
 FRAMEWORKS = ("UIKit", "Foundation", "WebKit", "UniformTypeIdentifiers", "CoreGraphics")
 
 
@@ -34,12 +34,12 @@ def mobile_web():
     sponsors = json.dumps(json.loads(read(DESKTOP / "assets/sponsors.json")), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     opening = base64.b64encode((DESKTOP / "assets/career-opening.json.gz").read_bytes()).decode("ascii")
     for key, body in {
-        "STYLE": read(DESKTOP / "career.css") + "\n" + read(HERE / "phone.css"), "PHONE": read(HERE / "phone.js"),
+        "STYLE": read(DESKTOP / "career.css") + "\n" + read(HERE / "phone.css") + "\n" + read(DESKTOP / "mode.css"), "PHONE": read(HERE / "phone.js"),
         "CLOUD": read(DESKTOP / "cloud.js"), "CAREER": read(DESKTOP / "career.js"),
         "CAREER_DATA": f'const SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={handles};\nconst CAREER_OPENING="{opening}";',
         "PAKO": "/*\n" + read(DESKTOP / "assets/pako.LICENSE") + "\n*/\n" + read(DESKTOP / "assets/pako.min.js"),
         "HEROES": read(DESKTOP / "assets/heroes.json"), "CODEC": read(DESKTOP / "codec.js"),
-        "CONTRACTS": read(DESKTOP / "contracts.js") + "\n" + read(DESKTOP / "contract-controls.js"),
+        "CONTRACTS": read(DESKTOP / "contracts.js") + "\n" + read(DESKTOP / "contract-controls.js") + "\n" + read(DESKTOP / "mode-rules.js") + "\n" + read(DESKTOP / "mode-ui.js"),
         "MODEL": read(DESKTOP / "model.js")
     }.items():
         marker = "/*__" + key + "__*/"
@@ -77,7 +77,7 @@ def info(sdk_name):
         "CFBundleDevelopmentRegion":"zh_CN", "CFBundleLocalizations":["zh-Hans"],
         "CFBundleDisplayName":"存档编辑器","CFBundleExecutable":EXECUTABLE,"CFBundleIdentifier":BUNDLE_ID,
         "CFBundleInfoDictionaryVersion":"6.0","CFBundleName":"OWEM Editor","CFBundlePackageType":"APPL",
-        "CFBundleShortVersionString":VERSION,"CFBundleVersion":"3","CFBundleSupportedPlatforms":["iPhoneOS"],
+        "CFBundleShortVersionString":VERSION,"CFBundleVersion":"14","CFBundleSupportedPlatforms":["iPhoneOS"],
         "MinimumOSVersion":"16.0","DTPlatformName":"iphoneos","DTSDKName":sdk_name,"LSRequiresIPhoneOS":True,
         "UIDeviceFamily":[1,2],"UIRequiredDeviceCapabilities":["arm64"],"UILaunchScreen":{},
         "UISupportedInterfaceOrientations":orientations,"UISupportedInterfaceOrientations~ipad":orientations+["UIInterfaceOrientationPortraitUpsideDown"],

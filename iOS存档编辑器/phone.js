@@ -8,7 +8,7 @@ window.OWMobile = (() => {
   let originalCode = '';
   let imported = null, watches = [], timer, touched = false;
   const positions = new Map(), openGroups = new Map();
-  const pages = ['basic', 'advanced', 'heroes'];
+  const pages = ['basic', 'advanced', 'heroes','mode'];
   function el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -29,7 +29,7 @@ window.OWMobile = (() => {
       edits: [...game.doc.edits.values()].map(e => [e.path, e.raw ?? null]),
       manual: [...game.manualPotential], cancelled: [...game.cancelledBuilds],
       maps: [...game.mapTouched], conflicts: [...game.potentialConflicts],
-      selected
+      selected, anchors:game.perkAnchors||{}
     };
   }
   function persist() { if (game) send('draft', {draft: snapshot()}); }
@@ -44,13 +44,16 @@ window.OWMobile = (() => {
     }
     if (draft) {
       for (const [path, raw] of draft.edits || []) {
-        if (!Array.isArray(path) || !path.length || path[0] !== 'state' ||
+        if (!Array.isArray(path) || !path.length || (path[0] !== 'state' && !(path.length===2 && path[0]==='summary' && path[1]==='generation')) ||
             !path.every(k => typeof k === 'string') || !(raw === null || typeof raw === 'string')) {
           throw new Error('暂存的修改无法读取。');
         }
         if (raw !== null) JSON.parse(raw);
         next.doc.put(path, raw === null ? undefined : raw);
       }
+      next.perkAnchors=draft.anchors||{};
+      ModeRules.refresh(next);
+      ModeRules.validate(next);
       next.manualPotential = new Map(draft.manual || []);
       next.cancelledBuilds = new Set(draft.cancelled || []);
       next.mapTouched = new Set(draft.maps || []);
@@ -243,7 +246,8 @@ window.OWMobile = (() => {
   function advanced() {
     root.append(el('p','section-note red','直接修改游戏本体的部分数值'));
     const pl=choosePlayer();
-    ContractControls.advanced(root, game, pl, changed);
+    ModeUI.contracts(root,game,pl,changed,render);
+    ContractControls.advanced(root, game, pl, changed, watches);
     if(!pl)return;
     const rating=el('div','score'), number=el('strong');number.id='weighted';
     function score(){number.textContent=game.weighted(pl)?.display ?? '—';} score();watches.push(score);
@@ -253,7 +257,7 @@ window.OWMobile = (() => {
     for(const [k,name] of R.attrs)field(a,{id:'attr-'+k,label:name,path:pp(pl.id,'attributes',k),digits:2,max:maxAbility,disabled:!R.weights[pl.role],write:v=>game.setAttribute(pl,k,v)});
     const positions=Object.keys(R.weights);
     help(a,'查看六项能力权重',['能力',...positions.map(k=>R.roles[k])],
-      R.attrs.map(([,name],i)=>[name,...positions.map(k=>R.weights[k][i]+'%')]),'按位置加权求和，权重由两期存档反推。');
+      R.attrs.map(([,name],i)=>[name,...positions.map(k=>R.weights[k][i]+'%')]),'按位置加权求和，权重由实机游玩存档反推。');
     const life=group(grid,'life','潜力、疲劳与年龄',true);
     field(life,{id:'potential',label:'潜力',path:pp(pl.id,'potential'),digits:2,max:maxAbility,sliderMin:0,min:()=>game.weighted(pl)?.min||0,disabled:!R.weights[pl.role],write:v=>game.setPotential(pl,v),watch:true});
     const floor=el('p','caption');const upd=()=>{floor.textContent='当前潜力下限 '+(game.weighted(pl)?.min??'—')+'（加权能力向上取整）';};
@@ -284,24 +288,33 @@ window.OWMobile = (() => {
       mark.innerHTML='<svg viewBox="0 0 50 50" width="48" height="48"><path fill="#ffb347" d="M13 9h24l-4 7H9zm21 11h7L24 42h-8z"/><path fill="white" d="M12 20h16l-4 6H9zm-1 10h10l-4 6H8z"/></svg>';
       const button=el('button','modal-action','导入存档');button.onclick=()=>send('import');
       block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴游戏云码或 OWEM1. 长码，也可以选择 TXT 文件。'),button);root.append(block);
+      if(section==='advanced') ModeUI.contracts(root,null,null);
       return;
     }
     const meta=el('div','meta');meta.append(el('strong','',game.clubName),el('span','','第 '+(game.state.week??'—')+' 周'));root.append(meta);
+    const heading=()=>{if(section==='mode') {
+      const [title,description]=ModeRules.describe(game);
+      meta.querySelector('strong').textContent=title;
+      meta.querySelector('span').textContent=description;
+      meta.classList.add('mx-meta');
+    }};
+    heading();
     const maximize=el('button','modal-action maximize','一键拉满');
     maximize.id='maximize-page';maximize.type='button';
-    maximize.disabled=section!=='basic'&&!game.roster.length;
+    maximize.disabled=!['basic','mode'].includes(section)&&!game.roster.length;
     maximize.onclick=()=>{
-      if(!window.confirm(R.maximizeMessage(section)))return;
-      finishInput();game.maximizePage(section);render();changed();
-      feedback('已应用到'+({basic:'基础修改',advanced:'进阶修改',heroes:'英雄熟练度'})[section]+'。');
+      if(!window.confirm(section==='mode'?ModeRules.message(game):R.maximizeMessage(section)))return;
+      finishInput();try{game.maximizePage(section);}catch(e){feedback(e.message);return;}render();changed();
+      feedback('已应用到'+({basic:'基础修改',advanced:'进阶修改',heroes:'英雄熟练度',mode:ModeRules.describe(game)[0]})[section]+'。');
     };
     meta.append(maximize);
-    if(section==='basic')basic();else if(section==='advanced')advanced();else heroes();
+    if(section==='basic')basic();else if(section==='advanced')advanced();else if(section==='mode')ModeUI.mode(root,game,changed,heading);else heroes();
   }
   function exportSave() {
     finishInput();
     if(!game)throw Error('请先导入存档。');
     if(game.potentialConflicts.size)throw Error('请先将所改选手的加权能力调到 '+maxAbility+' 以内。');
+    ModeRules.validate(game);
     const json = game.doc.serialize();
     return {code:json === game.doc.text ? originalCode : ArchiveCodec.pack(json),...brief()};
   }
