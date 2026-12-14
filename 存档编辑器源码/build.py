@@ -60,7 +60,7 @@ def render_page(files=None):
 
     stylesheet = fill(read("style.css"), "/*__CAREER_CSS__*/", read("career.css").rstrip() + "\n" + read("mode.css"))
     library = "/*\n" + read("assets/pako.LICENSE") + "\n*/\n" + read("assets/pako.min.js")
-    modules = [read(name) for name in ("codec.js", "cloud.js", "model.js", "career.js", "contracts.js", "contract-controls.js", "mode-rules.js", "mode-ui.js", "ui.js", "toy-container.js")]
+    modules = [read(name) for name in ("codec.js", "cloud.js", "model.js", "career.js", "contracts.js", "contract-controls.js", "mode-rules.js", "squad.js", "squad-ui.js", "mode-ui.js", "ui.js", "toy-container.js")]
     if files is None:
         scripts = [library, catalog_script, career_data, *modules]
         if any("</script" in code.lower() for code in scripts):

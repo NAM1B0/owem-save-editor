@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import plistlib
+import re
 import stat
 import subprocess
 import sys
@@ -17,7 +18,8 @@ HERE = Path(__file__).resolve().parent
 DESKTOP = HERE.parent / "存档编辑器源码"
 BUNDLE_ID = "io.github.nam1b0.owemsaveeditor"
 EXECUTABLE = "OWEMEditor"
-VERSION = "1.0.5"
+VERSION = "1.0.6"
+BUILD_NUMBER = "15"
 FRAMEWORKS = ("UIKit", "Foundation", "WebKit", "UniformTypeIdentifiers", "CoreGraphics")
 
 
@@ -39,7 +41,8 @@ def mobile_web():
         "CAREER_DATA": f'const SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={handles};\nconst CAREER_OPENING="{opening}";',
         "PAKO": "/*\n" + read(DESKTOP / "assets/pako.LICENSE") + "\n*/\n" + read(DESKTOP / "assets/pako.min.js"),
         "HEROES": read(DESKTOP / "assets/heroes.json"), "CODEC": read(DESKTOP / "codec.js"),
-        "CONTRACTS": read(DESKTOP / "contracts.js") + "\n" + read(DESKTOP / "contract-controls.js") + "\n" + read(DESKTOP / "mode-rules.js") + "\n" + read(DESKTOP / "mode-ui.js"),
+        "CONTRACTS": "\n".join(read(DESKTOP / filename) for filename in (
+            "contracts.js", "contract-controls.js", "mode-rules.js", "squad.js", "squad-ui.js", "mode-ui.js")),
         "MODEL": read(DESKTOP / "model.js")
     }.items():
         marker = "/*__" + key + "__*/"
@@ -77,7 +80,7 @@ def info(sdk_name):
         "CFBundleDevelopmentRegion":"zh_CN", "CFBundleLocalizations":["zh-Hans"],
         "CFBundleDisplayName":"存档编辑器","CFBundleExecutable":EXECUTABLE,"CFBundleIdentifier":BUNDLE_ID,
         "CFBundleInfoDictionaryVersion":"6.0","CFBundleName":"OWEM Editor","CFBundlePackageType":"APPL",
-        "CFBundleShortVersionString":VERSION,"CFBundleVersion":"14","CFBundleSupportedPlatforms":["iPhoneOS"],
+        "CFBundleShortVersionString":VERSION,"CFBundleVersion":BUILD_NUMBER,"CFBundleSupportedPlatforms":["iPhoneOS"],
         "MinimumOSVersion":"16.0","DTPlatformName":"iphoneos","DTSDKName":sdk_name,"LSRequiresIPhoneOS":True,
         "UIDeviceFamily":[1,2],"UIRequiredDeviceCapabilities":["arm64"],"UILaunchScreen":{},
         "UISupportedInterfaceOrientations":orientations,"UISupportedInterfaceOrientations~ipad":orientations+["UIInterfaceOrientationPortraitUpsideDown"],
@@ -121,6 +124,20 @@ def compile_executable(args, work, app):
     return canonical
 
 
+def protect_published_ipa(destination):
+    if not destination.exists():
+        return
+    # Keep the workspace release and its archived GitHub asset intact.
+    name = re.fullmatch(r"(?:守望电竞经理_存档编辑器_iOS_|owem-save-editor-ios-)(\d+\.\d+\.\d+)\.ipa",
+                        destination.name, re.IGNORECASE)
+    if not name:
+        return
+    version = name[1]
+    archive = HERE.parent / "outputs" / ("GitHub_v" + version) / f"owem-save-editor-ios-{version}.ipa"
+    if version != VERSION or archive.is_file():
+        raise SystemExit(f"保留已有的 {version} 安装包。请使用当前未发布版本的文件名。")
+
+
 def package(app, destination):
     # iOS installers inspect UNIX executable permissions even for archives assembled on Windows.
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -144,12 +161,16 @@ def package(app, destination):
                 item.create_system = 3
                 item.external_attr = (stat.S_IFREG | (0o755 if p == app/EXECUTABLE else 0o644)) << 16
                 z.writestr(item,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+        protect_published_ipa(destination)
         os.replace(temporary,destination)
     finally:
         Path(temporary).unlink(missing_ok=True)
 
 
 def build(args, work):
+    protect_published_ipa(args.out)
+    if f'name="application-version" content="{VERSION}"' not in (DESKTOP / "layout.html").read_text(encoding="utf-8"):
+        raise SystemExit("请同步 HTML、Toy 和 iOS 的编辑器版本号。")
     app = work / (EXECUTABLE+".app")
     app.mkdir()
     (app/"Web").mkdir()

@@ -29,10 +29,15 @@ const CareerSetup = (() => {
     if (!data) {
       const bytes = Uint8Array.from(atob(CAREER_OPENING), char => char.charCodeAt(0));
       data = JSON.parse(new TextDecoder().decode(pako.ungzip(bytes)));
-      data.overseasPlayers = new Set(data.overseasPlayers);
+      data.overseasPlayers = new Set([...data.overseasPlayers, ...data.formerOverseas]);
+      data.lastDealPlayers = new Set(data.lastDealPlayers);
       data.domesticPlayers = new Set(data.domesticPlayers);
     }
     return data;
+  }
+
+  function lastDeal(p, id = p?.id) {
+    return !!p?.lastDeal || !!p?.delisted || opening().lastDealPlayers.has(id);
   }
 
   function randomSeed() {
@@ -130,6 +135,7 @@ const CareerSetup = (() => {
     const byRole = {tank: [], dps: [], support: []};
     for (const [id, selection] of roster) {
       const player = state.players[id];
+      if (lastDeal(player, id)) throw Error('该选手不可预签。');
       const salary = typeof selection === 'number' ? selection : selection?.salary;
       const years = selection?.years ?? defaultContractYears;
       if (!player || !Number.isInteger(salary) || salary < 0 || salary > maxContractSalary) {
@@ -278,7 +284,7 @@ const CareerSetup = (() => {
     function renderMarket() {
       if (!records) {
         const {players, teams} = marketState();
-        records = Object.values(players).map(p => {
+        records = Object.values(players).filter(p => !lastDeal(p)).map(p => {
           const name = PLAYER_HANDLES[p.id];
           const team = teams[p.teamId]?.name || '自由选手';
           const score = ability(p);
@@ -429,6 +435,7 @@ const CareerSetup = (() => {
   function isDomestic(id) {
     return opening().domesticPlayers.has(id);
   }
-  return {mount, create, funding, ability, gameHash, overseasMultiplier, isDomestic};
+  return {mount, create, funding, ability, gameHash, overseasMultiplier, isDomestic, lastDeal,
+    contractPriorities, relations: () => opening().relations};
 })();
 

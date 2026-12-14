@@ -1,10 +1,11 @@
 """Prepare offline data from six newly created game saves and the public world roster.
 
 The fixture directory contains fresh-{cn,kr,jp,pac,na,emea}.json (a JSON
-summary/state pair or a single-record database export) and world-data.txt
-(the game's public data/world.json.js). No session or cloud data is used.
+summary/state pair or a single-record database export), world-data.txt
+(data/world.json.js) and bonds-data.txt (story/bonds.json.js).
+No session or cloud data is used.
 
-The included inputs to build.py target v0.14.68 (21fe45ed, 2026-12-12):
+The included inputs to build.py target v0.14.69 (f5a30123, 2026-12-14):
 https://www.bilibili.com/toy/lp3mYlLgix06CRkk
 The public roster credits Liquipedia Overwatch (CC BY-SA 3.0 for text).
 We retain display handles, overseas pricing and domestic roster eligibility.
@@ -17,6 +18,12 @@ from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 REGIONS = ("cn", "kr", "jp", "pac", "na", "emea")
+# These players still appear in pre-update saves before the game sets lastDeal.
+# Keep historical lookups separate from the six playable rosters.
+LAST_DEAL = (
+    "lp-119868", "lp-117868", "rs-19caxj0", "lp-120731", "lp-124018",
+    "lp-128229", "lp-120375", "lp-129125", "lp-122568", "lp-131087", "lp-106602",
+)
 
 
 def compact(value):
@@ -43,6 +50,34 @@ def domestic_players(world):
         if country in DOMESTIC or (not country and region == "cn"):
             result.append(player["id"])
     return result
+
+
+def relationships(directory, world):
+    wrapped = (directory / "bonds-data.txt").read_text(encoding="utf-8").strip()
+    prefix = '__owemData("story/bonds.json",'
+    if not wrapped.startswith(prefix) or not wrapped.endswith(");"):
+        raise ValueError("Unexpected bonds format")
+    bonds = json.loads(wrapped[len(prefix):-2])
+    ids = bonds["ids"]
+    def pair(a, b):
+        return "|".join(sorted((a, b)))
+    scores = {}
+    for a, b, count, *national in bonds["mates"]:
+        entry = scores.setdefault(pair(ids[a], ids[b]), [0, 0])
+        entry[0] = max(entry[0], 40 if count >= 6 else 20 if count >= 3 else 0)
+        if any(national):
+            entry[1] = 10
+    for a, b, count in bonds["coached"]:
+        entry = scores.setdefault(pair(ids[a], ids[b]), [0, 0])
+        entry[0] = max(entry[0], 25 if count >= 3 else 15 if count else 0)
+    # Only the numeric baselines and team/season overlaps are needed offline.
+    return {
+        "history": {key: min(45, v + n) for key, (v, n) in scores.items() if v or n},
+        "blocked": [pair(a, b) for a, b in bonds["blocked"]],
+        "person": {p["id"]: p["owl"]["person"] for p in world["owl"]},
+        "seasons": {i: [f"{y}|{club}" for y, clubs in p["teams"].items() for club in clubs]
+                    for i, p in world["owlPeople"].items()},
+    }
 
 
 def prepare(directory):
@@ -78,15 +113,20 @@ def prepare(directory):
                 opening[key] = state[key]
         regions[region] = opening
 
-    roster = {key: names[key] for key in base["state"]["players"]}
+    active = base["state"]["players"]
+    former = [pid for pid in LAST_DEAL if pid not in active]
+    roster = {key: names[key] for key in (*active, *former)}
     if not all(roster.values()):
         raise ValueError("Every career player needs a display name")
     data = {"base": base, "regions": regions,
-            "overseasPlayers": overseas_players(world, base["state"]["players"]),
+            "relations": relationships(directory, world),
+            "overseasPlayers": overseas_players(world, active),
+            "lastDealPlayers": former,
+            "formerOverseas": overseas_players(world, former),
             "domesticPlayers": domestic_players(world)}
     (ASSETS / "career-opening.json.gz").write_bytes(gzip.compress(compact(data), mtime=0))
     (ASSETS / "player-handles.json").write_bytes(compact(roster))
-    print(f"{len(regions)} regions, {len(roster)} named career players")
+    print(f"{len(regions)} regions, {len(active)} active players, {len(former)} historical handles")
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ window.OWMobile = (() => {
       edits: [...game.doc.edits.values()].map(e => [e.path, e.raw ?? null]),
       manual: [...game.manualPotential], cancelled: [...game.cancelledBuilds],
       maps: [...game.mapTouched], conflicts: [...game.potentialConflicts],
-      selected, anchors:game.perkAnchors||{}
+      selected, anchors:game.perkAnchors||{}, beforeEarly:[...(game.beforeEarly || [])]
     };
   }
   function persist() { if (game) send('draft', {draft: snapshot()}); }
@@ -42,6 +42,7 @@ window.OWMobile = (() => {
       base.buildings.set(k, j ? '正在升级至'+j.toLevel+'级 · 余'+j.weeksLeft+'周' :
         '目前'+n+'级 · '+(n > 0 ? '已建成' : '未建'));
     }
+    let skippedListing = false;
     if (draft) {
       for (const [path, raw] of draft.edits || []) {
         if (!Array.isArray(path) || !path.length || (path[0] !== 'state' && !(path.length===2 && path[0]==='summary' && path[1]==='generation')) ||
@@ -49,9 +50,16 @@ window.OWMobile = (() => {
           throw new Error('暂存的修改无法读取。');
         }
         if (raw !== null) JSON.parse(raw);
+        // An earlier editor could stage an offer before the game marked a departing player.
+        if (path[1] === 'players' && path[3] === 'contract' && path[4] === 'listed' && raw !== null &&
+            CareerSetup.lastDeal(next.state.players[path[2]],path[2])) {
+          skippedListing = true;
+          continue;
+        }
         next.doc.put(path, raw === null ? undefined : raw);
       }
       next.perkAnchors=draft.anchors||{};
+      next.beforeEarly=new Map(draft.beforeEarly || []);
       ModeRules.refresh(next);
       ModeRules.validate(next);
       next.manualPotential = new Map(draft.manual || []);
@@ -66,6 +74,7 @@ window.OWMobile = (() => {
     if (pages.includes(tab)) section = tab;
     positions.clear(); openGroups.clear(); search = ''; touched = false;
     render(); scrollTo(0,0);
+    if (skippedListing) feedback('已恢复其他修改。合同到期离队选手的暂存挂牌和报价已跳过。');
     return brief();
   }
   async function importCode(input, id, tab) {
@@ -118,7 +127,7 @@ window.OWMobile = (() => {
     if(!cfg.heroRow)lab.htmlFor=cfg.id;
     if (cfg.hero?.image) { const pic=el('img'); pic.alt='';pic.src=cfg.hero.image;lab.append(pic); }
     lab.append(el('span','',cfg.label));
-    input.id=cfg.id; input.type='text'; input.inputMode=cfg.digits?'decimal':'numeric';
+    input.id=cfg.id; input.type='text'; input.inputMode=cfg.min<0?'text':cfg.digits?'decimal':'numeric';
     input.setAttribute('enterkeyhint','done'); input.autocomplete='off'; input.spellcheck=false; input.maxLength=68;
     input.setAttribute('aria-label', cfg.label+'数值');
     rng.id=cfg.id+'-slider';rng.type='range';rng.step=cfg.digits===14?'any':cfg.digits===2?'0.01':'1';
@@ -137,7 +146,7 @@ window.OWMobile = (() => {
       };
     }
     const minimum=()=>typeof cfg.min==='function'?cfg.min():cfg.min||0, digits=cfg.digits||0;
-    const read=()=>game?.number(cfg.path) ?? '0';
+    const read=()=>game ? (cfg.read ? cfg.read() : game.number(cfg.path)) : '0';
     let typing=false, below=null;
     const refresh=()=>{
       const min=minimum(); rng.min=String(cfg.sliderMin ?? Math.min(cfg.max,min));rng.max=String(cfg.max);
@@ -198,6 +207,7 @@ window.OWMobile = (() => {
     };
     top.append(lab,input); wrap.append(top,rng);parent.append(wrap);
     refresh();if(cfg.watch)watches.push(refresh);
+    return wrap;
   }
   function step(parent,key,label,current,canDown,canUp,caption,apply) {
     const row=el('div','row'), controls=el('div','steps'), output=el('output','',String(current));
@@ -214,7 +224,7 @@ window.OWMobile = (() => {
     row.append(el('strong','',label),controls,el('p','caption',caption));parent.append(row);
   }
   function basic() {
-    root.append(el('p','section-note','只修改存档基础经济数值'));
+    root.append(el('p','section-note','调整俱乐部资源、队内关系和队龄'));
     const grid=el('div','columns'); root.append(grid);
     const money=group(grid,'money','资金与训练物资',true);
     field(money,{id:'cash',label:'资金（万）',path:cp('cash'),max:999999});
@@ -232,13 +242,25 @@ window.OWMobile = (() => {
     for(const [k,name] of R.buildings){const n=game.buildingLevel(k);
       step(base,'building-'+k,name,n,n>0||jobs.some(j=>j?.id===k),n<5,'等级 0–5 · '+imported.buildings.get(k),
         d=>game.setBuilding(k,Math.min(5,Math.max(0,n+d))));}
+    const ties=group(grid,'relations','队内关系',true),years=group(grid,'tenure','队龄',true);
+    SquadUI.basic(game,ties,years,field,watches,selected,id=>{
+      selected=id;const y=scrollY;render();scrollTo(0,y);persist();
+    });
     base.append(el('p','section-note','0 级表示未建。手动调整建筑等级会结束该建筑当前的施工项目。'));
   }
   function choosePlayer() {
     if(!game.roster.length){root.append(el('p','nosquad','当前俱乐部还没有签约选手。'));return null;}
     const p=game.roster.find(v=>v.id===selected)||game.roster[0];selected=p.id;
     const label=el('label','','签约选手'),pick=el('select'),row=el('div','picker'),control=el('div','player-control');pick.id='player';label.htmlFor=pick.id;
-    for(const v of game.roster){const opt=el('option','',v.name+' · '+(R.roles[v.role]||v.role));opt.value=v.id;pick.append(opt);}
+    for(const v of game.roster){
+      const opt=el('option'), player=game.state.players[v.id];
+      const syncTag=()=>{
+        const pending=player.contract?.raised?.ask && !CareerSetup.lastDeal(player,v.id);
+        const label=v.name+' · '+(R.roles[v.role]||v.role)+(pending?' · 申请加薪':'');
+        if(opt.textContent!==label)opt.textContent=label;
+      };
+      opt.value=v.id;syncTag();watches.push(syncTag);pick.append(opt);
+    }
     pick.value=p.id;pick.onchange=()=>{selected=pick.value;search='';render();scrollTo(0,0);persist();};
     control.append(pick);row.append(label,control);root.append(row);
     return p;
@@ -246,7 +268,7 @@ window.OWMobile = (() => {
   function advanced() {
     root.append(el('p','section-note red','直接修改游戏本体的部分数值'));
     const pl=choosePlayer();
-    ModeUI.contracts(root,game,pl,changed,render);
+    ModeUI.contracts(root,game,pl,changed,render,watches);
     ContractControls.advanced(root, game, pl, changed, watches);
     if(!pl)return;
     const rating=el('div','score'), number=el('strong');number.id='weighted';

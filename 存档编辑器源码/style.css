@@ -721,6 +721,15 @@ html[data-toy-container] #feedback:not(:empty) {
 .player-picker button strong {
   font-weight: 750;
 }
+.player-picker .raise-tag {
+  color: #824408;
+  background: #ffedca;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 650;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
 .player-picker button small {
   font-size: 11px;
   color: #66798a;

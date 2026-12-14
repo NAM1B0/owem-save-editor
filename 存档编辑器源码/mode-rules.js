@@ -1,4 +1,4 @@
-/* Save-specific rules verified against game 0.14.68. All writes go through SourceJSON. */
+/* Save-specific rules verified against game 0.14.69. All writes go through SourceJSON. */
 const ModeRules = (() => {
   'use strict';
   const { playerPath: pp, clubPath: cp } = EditorModel;
@@ -62,6 +62,13 @@ const ModeRules = (() => {
   const percent = (r) => (r.challenges || []).reduce((a, k) => a + (challenges[k]?.[1] || 0), 0);
   const nameOf = (s, id) => PLAYER_HANDLES[id] || s.players[id]?.handle || s.players[id]?.name || id;
   const payroll = (g) => g.roster.reduce((sum, p) => sum + (g.state.players[p.id].contract?.salary || 0), 0);
+  function pendingRaises(g) {
+    return g.roster.flatMap(({ id, name }) => {
+      const p = g.state.players[id], c = p.contract, ask = c?.raised?.ask;
+      if (!ask || CareerSetup.lastDeal(p, id)) return [];
+      return [{ id, name, salary: ask.salary, delta: ask.salary - c.salary }];
+    });
+  }
   const defaultCap = (amount) => Math.max(20, Math.round(amount * 1.1));
   function openingPayroll(signed, getSalary) {
     let total = 0;
@@ -80,7 +87,7 @@ const ModeRules = (() => {
   };
   const morale = (val) => clamp(val + 15 * clamp((100 - val) / 35, 0, 1), 0, 100);
   const own = (s, id) => Object.hasOwn(s.players, id) && s.players[id];
-  const eligible = (p) => p && !p.retired && !p.service && !p.contract?.temp;
+  const eligible = (p, id = p?.id) => p && !p.retired && !p.service && !p.contract?.temp && !CareerSetup.lastDeal(p, id);
   function writable(g, path, value) {
     g.doc.put(path, JSON.stringify(value));
   }
@@ -97,7 +104,7 @@ const ModeRules = (() => {
       for (const key of ['teamId', 'tenure', 'noTalk']) p[key] = JSON.parse(g.doc.raw(pp(id, key)) ?? 'null');
       const contract = JSON.parse(g.doc.original(pp(id, 'contract')) ?? 'null');
       p.contract = contract;
-      for (const key of ['salary', 'until', 'promise', 'bet', 'listed']) {
+      for (const key of ['salary', 'until', 'promise', 'bet', 'listed', 'raised']) {
         const path = pp(id, 'contract', key);
         if (!g.doc.edits.has(JSON.stringify(path))) continue;
         const raw = g.doc.raw(path);
@@ -112,11 +119,75 @@ const ModeRules = (() => {
     }
     g.refreshRoster();
   }
+  // Only an actual refusal in the imported save can be restored. A bare
+  // {season} alone cannot distinguish a cleared penalty from a settled request.
+  function canUndoRelief(g, id) {
+    const path = pp(id, 'contract', 'raised');
+    const r = g.state.players[id]?.contract?.raised;
+    if (!r || r.ask || r.refused || !g.doc.edits.has(JSON.stringify(path))) return false;
+    const original = JSON.parse(g.doc.original(path) ?? 'null');
+    return !!original?.refused && !original.ask;
+  }
+  function raiseStatus(g, id) {
+    const r = g.state.players[id].contract?.raised;
+    if (r?.ask) return '待处理';
+    if (r?.refused) return '已拒绝';
+    if (canUndoRelief(g, id)) return '已解除';
+    if (r?.early && r.season === g.state.season) return '提前续约';
+    if (!r) return '未申请';
+    return '已处理';
+  }
+  function editRaise(g, id, action, amount) {
+    const p = own(g.state, id);
+    if (!p?.contract || p.teamId !== g.teamId || CareerSetup.lastDeal(p, id))
+      throw Error('该选手无法办理加薪或提前续约。');
+    const r = p.contract.raised;
+    const settled = { season: r?.season ?? g.state.season };
+    let next;
+    if (action === 'amount' && r?.ask) {
+      integer(amount, 0, 9999, '期望年薪');
+      if (amount === r.ask.salary) return;
+      next = { ...r, ask: { ...r.ask, salary: amount } };
+    } else if ((action === 'relieve' && r?.refused && !r.ask) ||
+               (action === 'undoRelief' && canUndoRelief(g, id))) {
+      const update = record => {
+        const copy = { ...record };
+        if (action === 'undoRelief') copy.refused = true;
+        else delete copy.refused;
+        return copy;
+      };
+      next = update(r);
+      // Keep the saved pre-renewal state in sync without changing early eligibility.
+      const prior = g.beforeEarly?.get(id);
+      if (prior && !prior.ask) g.beforeEarly.set(id, update(prior));
+    } else if (action === 'ignore' && r?.ask) {
+      next = settled;
+    } else if (action === 'early' && typeof amount === 'boolean' && !p.contract.temp) {
+      if (amount && p.contract.until <= g.state.season) throw Error('合同已进入最后一年，无需提前续约。');
+      if (amount === !!(r?.early && r.season === g.state.season)) return;
+      // Keep a reversible switch in the editor without adding fields to the game save.
+      const prior = (g.beforeEarly ??= new Map());
+      if (amount) {
+        prior.set(id, r ?? null);
+        next = { season: g.state.season, early: true };
+        if (r?.refused) next.refused = true;
+      } else {
+        next = prior.has(id) ? prior.get(id) ?? undefined : { ...r };
+        if (next) delete next.early;
+        prior.delete(id);
+      }
+    } else throw Error('加薪申请状态已变更，请重新选择选手。');
+    changePlayer(g, id, 'raised', next);
+  }
   function changePlayer(g, id, field, value) {
     const p = own(g.state, id);
     if (!p || p.teamId !== g.teamId || !p.contract) throw Error('请先选择已签约选手。');
     if (field === 'salary') integer(value, 0, 9999, '年薪');
-    if (field === 'until') integer(value, g.state.season, 9999, '到期赛季');
+    if (field === 'until') {
+      integer(value, g.state.season, 9999, '到期赛季');
+      if (value === g.state.season && p.contract.raised?.early && !CareerSetup.lastDeal(p,id) && !p.contract.temp)
+        editRaise(g,id,'early',false);
+    }
     if (field === 'bet' && value) {
       const d = new Date(value.since + 'T00:00:00Z');
       if (
@@ -127,7 +198,27 @@ const ModeRules = (() => {
       )
         throw Error('请选择不晚于存档日期的有效日期。');
     }
-    writable(g, pp(id, 'contract', field), value);
+    const termsChanged = (field === 'salary' && value !== p.contract.salary) ||
+      (field === 'bet' && !!value !== !!p.contract.bet);
+    if (termsChanged) {
+      const prior = g.beforeEarly?.get(id);
+      if (prior?.ask) g.beforeEarly.set(id, { season: prior.season });
+      if (p.contract.raised?.ask) {
+        changePlayer(g, id, 'raised', { season: p.contract.raised.season ?? g.state.season });
+      }
+    }
+    const path = pp(id, 'contract', field);
+    if (field === 'raised' && value) {
+      // Undo should also restore the original JSON key order and whitespace.
+      const original = JSON.parse(g.doc.original(path) ?? 'null');
+      if (original && Object.keys(original).length === Object.keys(value).length &&
+          Object.keys(original).every(k => original[k] === value[k])) {
+        g.doc.reset(path);
+        p.contract.raised = original;
+        return;
+      }
+    }
+    writable(g, path, value);
     if (value === undefined) delete p.contract[field];
     else p.contract[field] = value;
   }
@@ -327,7 +418,7 @@ const ModeRules = (() => {
     const s = g.state,
       r = structuredClone(s.run),
       p = own(s, id);
-    if (!r.perks?.carry || r.over || r.carried || !eligible(p) || p.teamId === g.teamId)
+    if (!r.perks?.carry || r.over || r.carried || !eligible(p, id) || p.teamId === g.teamId)
       throw Error('请选择符合条件的老部下。');
     if (g.roster.length >= Math.min(12, 8 + (s.club.slots || 0)))
       throw Error('名单已满，请先扩充容量或腾出位置。');
@@ -374,7 +465,7 @@ const ModeRules = (() => {
       let tail = '';
       if (r.carried) {
         const p = own(s, r.carried);
-        if (!r.perks?.carry || !eligible(p) || p.teamId === s.club.teamId)
+        if (!r.perks?.carry || !eligible(p, r.carried) || p.teamId === s.club.teamId)
           throw Error('老部下不可与预签名单重复，请更换人选。');
         if (Object.values(s.players).filter((x) => x.teamId === team.id).length >= 8 + (s.club.slots || 0))
           throw Error('请为老部下预留一个名单位置。');
@@ -472,6 +563,7 @@ const ModeRules = (() => {
     }
   }
   function validate(g) {
+    Squad.validate(g);
     for (const { path, raw } of g.doc.edits.values()) {
       if (path[0] === 'summary' && path[1] === 'generation') integer(JSON.parse(raw), 0, 999, '经理代数');
       if (path[1] === 'goals')
@@ -480,6 +572,18 @@ const ModeRules = (() => {
       if (path[1] === 'players' && path[3] === 'contract') {
         if (path[4] === 'salary') integer(JSON.parse(raw), 0, 9999, '年薪');
         if (path[4] === 'until') integer(JSON.parse(raw), g.state.season, 9999, '到期赛季');
+        if (path[4] === 'raised' && raw !== undefined) {
+          const r = JSON.parse(raw);
+          integer(r.season, 0, 9999, '申请赛季');
+          if (r.early && g.state.players[path[2]].contract.until <= g.state.season)
+            throw Error('合同已进入最后一年，不能启用提前续约。');
+          if (r.ask) {
+            integer(r.ask.salary, 0, 9999, '期望年薪');
+            if (!Number.isInteger(r.ask.lapses) || r.early || r.refused) throw Error('加薪申请状态无效。');
+          }
+        }
+        if (path[4] === 'listed' && raw !== undefined && CareerSetup.lastDeal(g.state.players[path[2]], path[2]))
+          throw Error('合同到期后离队的选手不可挂牌。');
       }
     }
   }
@@ -497,6 +601,10 @@ const ModeRules = (() => {
     percent,
     nameOf,
     payroll,
+    pendingRaises,
+    canUndoRelief,
+    raiseStatus,
+    editRaise,
     defaultCap,
     openingPayroll,
     eligible,

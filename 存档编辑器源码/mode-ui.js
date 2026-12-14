@@ -231,7 +231,7 @@ const ModeUI = (() => {
     fields.append(search, selectBox);
     row(parent, '选择老部下', fields);
     const list = Object.entries(s.players)
-      .filter(([, p]) => R.eligible(p) && p.teamId !== s.club.teamId)
+      .filter(([id, p]) => R.eligible(p, id) && p.teamId !== s.club.teamId)
       .map(([id, p]) => [
         id,
         R.nameOf(s, id) +
@@ -455,9 +455,14 @@ const ModeUI = (() => {
     }
     return { draw, config, rosterChanged, salaryChanged };
   }
+  const raiseWarning = '年薪变动会覆盖选手的加薪申请。';
+  function salaryChange(n) {
+    return '（' + (n > 0 ? '+' : '') + n + ' 万）';
+  }
   function confirmConversion(date, bet, players, apply, opening = false) {
     const changes = players.map(p => ({ ...p, next: R.converted(p.salary, bet) }));
-    const rows = changes.map(p => p.name + '　' + p.salary + ' → ' + p.next + ' 万');
+    const rows = changes.map(p => p.name + (p.pending ? '（申请加薪）' : '') + '　' + p.salary + ' → ' + p.next + ' 万');
+    const warning = changes.some(p => p.pending) ? '\n' + raiseWarning : '';
     const terms = bet
       ? '年薪减半并四舍五入。分成每人 20%，自 ' + date + ' 生效。'
       : '年薪翻倍，最高 9999 万，移除对赌分成与生效日期。';
@@ -465,7 +470,7 @@ const ModeUI = (() => {
       ? '预签年限保持不变。'
       : '期限、承诺与挂牌信息保留，已是目标类型的合同不变。';
     const title = '将 ' + changes.length + ' 人转为' + (bet ? '对赌' : '常规') + '合同？';
-    confirmAction(title, terms + kept + '\n\n' + rows.join('\n'), '确认转换', () => apply(changes));
+    confirmAction(title, terms + kept + warning + '\n\n' + rows.join('\n'), '确认转换', () => apply(changes));
   }
   function conversion(parent, g, players, bet, done, team = true) {
     const todo = players.filter(
@@ -475,7 +480,10 @@ const ModeUI = (() => {
     const btn = button(
       (team ? '全队转为' : '转为') + kind + '合同',
       () => {
-        const changes = todo.map(p => ({ id: p.id, name: p.name, salary: g.state.players[p.id].contract.salary }));
+        const changes = todo.map(p => {
+          const c = g.state.players[p.id].contract;
+          return { id: p.id, name: p.name, salary: c.salary, pending: !!c.raised?.ask };
+        });
         confirmConversion(g.state.date, bet, changes, () => {
           attempt(parent, () => {
             R.convert(
@@ -491,9 +499,74 @@ const ModeUI = (() => {
     );
     parent.append(btn);
   }
-  function contracts(parent, g, pl, changed, redraw) {
-    const root = group(parent, 'mx mx-grid mx-contracts');
+  function raiseControls(root, g, pl, sync, warning) {
+    const id = pl?.id;
+    const p = pl && g.state.players[id], c = p?.contract;
+    const unavailable = !g ? '导入或新建存档后，可在这里查看加薪申请。'
+      : !pl ? '当前俱乐部还没有签约选手。'
+      : !c ? '该选手没有可修改的合同。'
+      : CareerSetup.lastDeal(p, id) ? '合同到期后离队，不可提前续约。'
+      : c.temp ? '临时借调选手不可提前续约。' : '';
+    const card = box(root, '加薪申请与提前续约', pl?.name || '—');
+    const body = group(card, 'mx-raise');
+    function edit(action, value) {
+      return attempt(card, () => {
+        R.editRaise(g, id, action, value);
+        sync(action !== 'amount');
+      });
+    }
+    function draw() {
+      body.replaceChildren();
+      const r = unavailable ? null : c.raised, ask = r?.ask;
+      if (warning) warning.hidden = !ask;
+      const state = group(body, 'mx-row mx-raise-state');
+      const status = el('span', '', '加薪申请状态');
+      status.append(el('strong', ask ? 'mx-warning' : 'mx-value', unavailable ? '—' : R.raiseStatus(g, id)));
+      state.append(status);
+      if (ask) {
+        state.append(button('无惩罚结束申请', () => edit('ignore')));
+        body.append(note('忽略本次加薪申请（无任何影响）。'));
+      } else if (r?.refused) {
+        state.append(button('解除续约意向惩罚', () => edit('relieve')));
+      } else if (!unavailable && R.canUndoRelief(g, id)) {
+        state.append(button('撤销解除', () => edit('undoRelief')));
+      } else if (r && !r.early) {
+        body.append(note('已同意和已忽略的申请在存档中都标记为已处理。'));
+      }
+      if (ask) {
+        const delta = el('strong', 'mx-value', salaryChange(ask.salary - c.salary));
+        const field = number(body, '期望年薪', ask.salary, 0, 9999, n => {
+          if (!edit('amount', n)) return false;
+          delta.textContent = salaryChange(n - c.salary);
+        });
+        const amount = el('span', 'mx-ask');
+        field.replaceWith(amount);
+        amount.append(field, ' 万', delta);
+      } else value(body, '期望年薪', '—');
+      value(body, '申请截止周', ask ? '第 ' + ask.lapses + ' 周' : '—');
+      SquadUI.earlySwitch(body, g, pl, sync, !!unavailable);
+      if (unavailable) {
+        body.append(note(unavailable));
+        return;
+      }
+      if (ask && c.until > g.state.season) body.append(note('开启提前续约后，本次申请不再等待答复。'));
+      if (c.until > g.state.season)
+        body.append(note('开启提前续约后如果年内没有签订新合同，游戏会视为拒绝加薪，扣除 10 点士气和 6 点续约意向，即使该选手原本没有提出过加薪申请。'));
+    }
+    draw();
+    return draw;
+  }
+  function contracts(parent, g, pl, changed, redraw, watches = []) {
+    const root = group(parent, 'mx mx-grid mx-contracts mx-with-raise');
     const s = g?.state;
+    let syncRaise, syncRenew, warning;
+    function sync(repaint = true) {
+      if (repaint) {
+        syncRaise?.();
+        syncRenew?.();
+      }
+      changed?.();
+    }
     const left = box(root, '选手合同', pl ? pl.name : '—');
     if (!pl) {
       value(left, '合同类型', '—');
@@ -514,13 +587,20 @@ const ModeUI = (() => {
     if (pl) {
       const c = s.players[pl.id].contract;
       if (c) {
+        const departing = CareerSetup.lastDeal(s.players[pl.id], pl.id);
         value(left, '合同类型', c.bet ? '对赌合同' : '常规合同');
+        if (departing) value(left, '合同状态', '合同到期后离队，不可续约').classList.add('mx-warning');
         const edit = (key, v) =>
           attempt(left, () => {
+            const old = c.raised;
             R.changePlayer(g, pl.id, key, v);
-            changed();
+            sync(old !== c.raised || key === 'until');
           });
         number(left, '年薪（万）', c.salary, 0, 9999, (n) => edit('salary', n));
+        if (!departing && !c.temp) {
+          warning = note(raiseWarning, true);
+          left.append(warning);
+        }
         const years = Array.from({ length: Math.min(100, 10000 - s.season) }, (_, i) => s.season + i);
         if (!years.includes(c.until)) years.push(c.until);
         const howLong = (y) => (y < s.season ? '已到期' : y - s.season + 1 + ' 个赛季（含本季）');
@@ -539,6 +619,8 @@ const ModeUI = (() => {
         left.append(note('修改后年薪从后续工资结算起生效，不追溯已发工资。'));
       } else left.append(note('该选手没有可修改的合同。'));
     }
+    syncRaise = raiseControls(root, g, pl, sync, warning);
+    syncRenew = SquadUI.renewal(parent, g, pl, sync, watches);
     const right = box(root, '全队合同与签约冷却');
     const actions = group(right, 'mx-actions');
     if (!g) {
@@ -661,15 +743,33 @@ const ModeUI = (() => {
               }
             });
             const hint = note('');
+            const pending = active ? R.pendingRaises(g) : [];
+            const projected = total + pending.reduce((sum, p) => sum + p.delta, 0);
+            const after = note('');
+            after.setAttribute('aria-live', 'polite');
             function status(n) {
               hint.textContent =
                 total > n
                   ? '超出 ' + (total - n) + ' 万，下次检查将失效。'
                   : '未超限，剩余 ' + (n - total) + ' 万。';
               hint.classList.toggle('mx-warning', total > n);
+              after.textContent = projected > n
+                ? '同意后超出上限 ' + (projected - n) + ' 万。'
+                : '同意后未超限，剩余 ' + (n - projected) + ' 万。';
+              after.classList.toggle('mx-warning', projected > n);
             }
             status(Number(input.value));
             card.append(hint);
+            if (active) {
+              const preview = group(card, 'mx-payroll');
+              value(preview, '待加薪选手', pending.length + ' 人');
+              if (pending.length) {
+                const detail = group(preview, 'mx-detail');
+                for (const p of pending) value(detail, p.name, p.salary + ' 万' + salaryChange(p.delta));
+                value(preview, '全部同意后年薪总额', projected + ' 万');
+                preview.append(after);
+              }
+            }
             remind(
               card,
               key,
@@ -893,5 +993,6 @@ const ModeUI = (() => {
     if (g.state.run) legacy(root, g, changed, heading);
     else regular(root, g, changed);
   }
-  return { setup, contracts, mode, confirmConversion };
+  return { setup, contracts, mode, confirmConversion,
+    controls: {el, box, group, note, row, value, button, confirmAction, attempt} };
 })();

@@ -181,7 +181,8 @@ const Contracts = (() => {
   }
   function eligible(game,id) {
     const p=game.state.players[id];
-    return !!p && p.teamId===game.teamId && !!p.contract && !p.contract.temp && !p.retired && !p.delisted && !p.service && !id.startsWith('owl-');
+    return !!p && p.teamId===game.teamId && !!p.contract && !p.contract.temp && !p.retired &&
+      !p.service && !CareerSetup.lastDeal(p,id) && !id.startsWith('owl-');
   }
   const listing=(game,id)=>stored(game,listPath(id),null);
   function setListed(game,id,on) {
@@ -231,7 +232,7 @@ const Contracts = (() => {
     const potential=Number(game.number(EditorModel.playerPath(pl.id,'potential')));
     const ageFactor=age<=21?1+(potential-ovr)/40:age>=27?.75:1;
     const worth=Math.round(salary*2.2*ageFactor*CareerSetup.overseasMultiplier(p,ovr,game.team.region,game.state.seed));
-    const basis=Math.round(worth*.5*(.08+.92*Math.min(1,(p.tenure??0)/52))*(p.contract.bet?.5:1));
+    const basis=Math.round(worth*.5*(.08+.92*Math.min(1,Squad.tenure(game,pl.id)/52))*(p.contract.bet?.5:1));
     const fee=Math.round(basis*(.85+listingDraws(game,pl.id).fee*(1.1-.85)));
     return {salary,fee:Math.max(0,Math.min(9999,fee))};
   }
@@ -248,5 +249,5 @@ const Contracts = (() => {
     listed.put(['bid'],patchObject(listed.raw(['bid']),{team,fee,salary,lapses:game.state.week+1}));
     game.doc.put(path,listed.serialize());
   }
-  return {slots,catalog,brandOf,active,position,brands,offers,defaultDeal,goalText,goalOptions,saveDeal,eligible,listing,setListed,estimate,otherTeam,bidTeam,saveBid};
+  return {random,rating,slots,catalog,brandOf,active,position,brands,offers,defaultDeal,goalText,goalOptions,saveDeal,eligible,listing,setListed,estimate,otherTeam,bidTeam,saveBid};
 })();

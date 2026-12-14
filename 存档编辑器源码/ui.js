@@ -18,7 +18,7 @@
     lastAction = '等待导入';
   let watchers = [];
   const pages = {
-    basic: ['基础修改', '只修改存档基础经济数值'],
+    basic: ['基础修改', '调整俱乐部资源、队内关系和队龄'],
     advanced: ['进阶修改', '直接修改游戏本体的部分数值'],
     heroes: ['英雄熟练度', '每列一名签约选手，可按位置筛选']
   };
@@ -204,7 +204,7 @@
       digits = cfg.digits || 0;
     const name = cfg.aria || cfg.label;
     input.type = 'text';
-    input.inputMode = digits ? 'decimal' : 'numeric';
+    input.inputMode = cfg.min < 0 ? 'text' : digits ? 'decimal' : 'numeric';
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.maxLength = 68;
@@ -473,6 +473,19 @@
       el('p', 'card-note', '0 级表示未建。手动调整建筑等级会结束该建筑当前的施工项目。')
     );
     layout.append(team.outer, base.outer);
+    const ties = card('队内关系','team','teal'), years = card('队龄','pulse');
+    layout.append(ties.outer,years.outer);
+    SquadUI.basic(game, ties.outer, years.outer, (parent, cfg) => {
+      const item = field(cfg);
+      parent.append(item);
+      return item;
+    }, watchers, selected, id => {
+      selected = id;
+      const y = scrollY;
+      renderPanel();
+      scrollTo(0,y);
+      $('relation-player')?.focus({preventScroll:true});
+    });
   }
   function advanced() {
     const roster = game?.roster || [];
@@ -487,6 +500,14 @@
         b.setAttribute('aria-pressed', String(p.id === selected));
         b.dataset.player = p.id;
         b.append(el('strong', '', p.name), el('small', '', R.roles[p.role] || p.role));
+        const tag = el('span', 'raise-tag', '申请加薪');
+        const syncTag = () => {
+          const player = game.state.players[p.id];
+          tag.hidden = !player.contract?.raised?.ask || CareerSetup.lastDeal(player, p.id);
+        };
+        b.append(tag);
+        syncTag();
+        watchers.push(syncTag);
         b.onclick = () => {
           selected = p.id;
           renderPanel();
@@ -590,7 +611,7 @@
     );
     life.outer.append(note);
     layout.append(playerCard.outer, life.outer);
-    ModeUI.contracts(editor, game, pl, changed, renderPanel);
+    ModeUI.contracts(editor, game, pl, changed, renderPanel, watchers);
     ContractControls.advanced(editor, game, pl, changed, watchers);
   }
   function heroPage() {

@@ -151,7 +151,9 @@ const ContractControls = (() => {
         return;
       }
       if (!C.eligible(game,pl.id)) {
-        panel.append(node('p','deal-note',pl.name+' 当前无法挂牌。'));return;
+        const reason=CareerSetup.lastDeal(game.state.players[pl.id],pl.id)
+          ? ' 合同到期后离队，无法挂牌或新增转会报价。' : ' 当前无法挂牌。';
+        panel.append(node('p','deal-note',pl.name+reason));return;
       }
       const listed=C.listing(game,pl.id),bid=listed?.bid;
       const team=bid && game.state.teams[bid.team];
