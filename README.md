@@ -6,7 +6,7 @@
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
 - **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[前往发布页下载 iOS 版 IPA](https://github.com/NAM1B0/owem-save-editor/releases/latest)
-- **B 站 Toy 版**。可直接在浏览器或 B 站 App 中使用。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
+- **B 站 Toy 版**。可在浏览器或 B 站 App 中使用。Toy 版暂未同步 1.0.7。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
 
 ## 离线使用与网络权限
 
@@ -28,7 +28,7 @@
 | --- | --- |
 | 基础修改 | 资金、战术点、四种物资、仓库容量、图池默契、团队默契、声望、签约选手士气、队内关系、队龄、俱乐部与建筑等级 |
 | 进阶修改 | 签约选手的六项能力、潜力、疲劳、年龄、选手合同、加薪申请、续约谈判、往昔情谊、对赌签约冷却、挂牌状态与买家报价，以及赞助合同。潜力下限按位置权重计算并向上取整 |
-| 英雄熟练度 | 按选手与英雄编辑，支持最多 14 位小数的直接输入。HTML 版可按位置筛选，iOS 版可搜索英雄 |
+| 英雄熟练度 | 设置六个默认英雄的优先顺序，按需自动调整熟练度。可输入 0–999，最多保留 14 位小数。HTML 版可按位置筛选，iOS 版可搜索英雄 |
 | 模式专属修改 | 自动识别生涯类型。普通生涯可调整队徽星、主要目标、奖励难度和当季加码。传承挑战可调整加成、词条、任期和未领取的奖励，也能补签老部下 |
 
 在「进阶修改」页顶选择带有「申请加薪」标签的选手，可以修改期望年薪、查看差额和截止周，或无惩罚结束申请。直接修改年薪或切换合同类型会结束该选手待处理的申请。已拒绝的申请可解除续约意向惩罚，已扣除的士气不变。已同意和已忽略的申请在存档中都记为已处理。
@@ -36,6 +36,14 @@
 开启「提前续约资格」后，如果当年没有签订新合同，游戏会视为拒绝加薪，扣除 10 点士气和 6 点续约意向。原本没有申请加薪的选手也适用这一规则。旧档中合同到期后离队的选手保留姓名和合同记录，不能预签、补签为老部下、挂牌或新增报价。
 
 经理生涯选择「薪资红线」后，可查看待处理的加薪申请、全部同意后的年薪总额，以及相对约定上限的余额或超额。「不事买断」显示当前条款状态。传承点预估列出正赛资格和五年任期奖励，未达成时显示 +0。
+
+### 默认英雄与熟练度
+
+在「英雄熟练度」页选择签约选手，点击优先位选择英雄。新选的英雄会插入该位置，其他英雄保持相对顺序。游戏先比较未取整的熟练度，同值时按存档顺序选择。若顺序未生效，编辑器会列出实际前六。同队选手首选重复时也会提示。比赛中的禁用、队友占用和局中换英雄仍按游戏规则处理。
+
+「自动调整熟练度」默认关闭。开启后，只提高排不到指定位次的英雄。第一位不足时，将其提升到该选手英雄池的最高值并向上取整。第二至第六位不足时，补到前一位的熟练度，保留小数。例如第三位为 97.25，指定熟练度为 66 的英雄排第四时，若需要调整，就只把它提升到 97.25。
+
+游戏 v0.14.69 的普通训练上限为训练前未取整的基础能力加 8，最高 107。日常训练和比赛会保留超过 99 的存档值，但直接修改该英雄熟练度的剧情选项可能使其降至 99。点击页面上的问号可查看训练、剧情和比赛各自的计算规则。
 
 ### 队内关系、队龄和续约
 
@@ -45,19 +53,21 @@
 
 「往昔情谊」显示当前判定值、各类成功率和满足条件所需的最低整数士气。重置次数会清除本季已用加成，单独重试不会改变判定值。调整士气后，可回游戏正常尝试。也可以直接写入一项加成，占用本季唯一一次机会。三种类型的其他预设不会写入游戏规则。游戏把 0 视为未打动。
 
-四个页面各有「一键拉满」。基础页把仓库扩到每种 18 件、四种训练物资各设为 9999、签约选手队龄设为 9999 周、可修改的队友关系设为 100。进阶页拉满签约选手的能力和潜力，将疲劳降到 0、年龄降到 1 岁，不会修改选手合同、挂牌、加薪申请、续约谈判和赞助合同。英雄页拉满所有签约选手的英雄池熟练度。模式页在普通生涯中将队徽星设为 99、奖励难度设为三档。在传承挑战中升满六项加成，若已有未领取的结算，则将奖励设为 99 点并同步明细。此操作无法撤销。
+四个页面各有「一键拉满」。基础页把仓库扩到每种 18 件、四种训练物资各设为 9999、签约选手队龄设为 9999 周、可修改的队友关系设为 100。进阶页拉满签约选手的能力和潜力，将疲劳降到 0、年龄降到 1 岁，不会修改选手合同、挂牌、加薪申请、续约谈判和赞助合同。英雄页将所有签约选手的英雄熟练度提升至 999，保留原有优先顺序和已超过 999 的值。模式页在普通生涯中将队徽星设为 99、奖励难度设为三档。在传承挑战中升满六项加成，若已有未领取的结算，则将奖励设为 99 点并同步明细。此操作无法撤销。
 
 存档内容未改动时，直接导出会保留载入的长码，逐字符一致。修改后才重新压缩，未改动的 JSON 数字保留原始文本精度。
 
 ## 构建 HTML 版
 
-在仓库根目录执行：
+在仓库根目录运行以下命令。
 
 ```sh
 python 存档编辑器源码/build.py
 ```
 
 输出为 `守望电竞经理_存档编辑器.html`。构建使用 Python 标准库，压缩库和头像素材已包含在仓库中。
+
+如需验证默认英雄排序和熟练度调整，可在仓库根目录运行 `node --test 存档编辑器源码/tests/hero-rules.test.cjs`。
 
 ## 构建 iOS 版
 
@@ -71,13 +81,13 @@ python 存档编辑器源码/build.py
 xcrun --sdk iphoneos --show-sdk-path
 python3 -m venv .venv
 .venv/bin/python -m pip install Pillow
-.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.6.ipa
-.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.6.ipa
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.7.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.7.ipa
 ```
 
 ### Windows 交叉构建
 
-准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。1.0.6 使用 iPhoneOS 16.4 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0 构建。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
+准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。1.0.7 使用 iPhoneOS 16.4 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0 构建。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
 
 在仓库根目录运行下面的 PowerShell 命令，将工具和 SDK 路径改为本机实际路径。如果 LLVM 构建依赖额外的 DLL，也要让系统能找到这些 DLL。
 
@@ -89,8 +99,8 @@ python -m venv .venv
   --zig "C:\toolchains\zig\zig.exe" `
   --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
   --rcodesign "C:\toolchains\rcodesign.exe" `
-  --out owem-save-editor-ios-1.0.6.ipa
-& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.6.ipa
+  --out owem-save-editor-ios-1.0.7.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.7.ipa
 ```
 
 生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。

@@ -143,7 +143,14 @@ const ArchiveCodec = (() => {
     }
     raw(path) {
       const entry = this.edits.get(pathKey(path));
-      return entry ? entry.raw : this.original(path);
+      return entry && !entry.order ? entry.raw : this.original(path);
+    }
+    // Store key order independently of numeric edits. An object replacement
+    // would mask its edited children and reformat untouched decimal tokens.
+    reorder(path, order) {
+      const original = [...(this.members(this.span(path))?.keys() || [])];
+      if (order.every((key, i) => key === original[i])) this.reset(path);
+      else this.edits.set(pathKey(path), {path, order: [...order]});
     }
     put(path, raw) {
       const key = pathKey(path);
@@ -162,8 +169,11 @@ const ArchiveCodec = (() => {
           if (!branch.children.has(key)) branch.children.set(key, { children: new Map() });
           branch = branch.children.get(key);
         }
-        branch.leaf = true;
-        branch.raw = edit.raw;
+        if (edit.order) branch.order = edit.order;
+        else {
+          branch.leaf = true;
+          branch.raw = edit.raw;
+        }
       }
       const render = (branch, span) => {
         if (branch.leaf) return branch.raw;
@@ -171,6 +181,7 @@ const ArchiveCodec = (() => {
         const changed = new Map();
         for (const [key, child] of branch.children) changed.set(key, render(child, members.get(key)));
         const restructure =
+          branch.order ||
           !span ||
           this.text[span.start] !== '{' ||
           [...changed].some(([k, v]) => !members.has(k) || v === undefined);
@@ -185,16 +196,17 @@ const ArchiveCodec = (() => {
           parts.push(this.text.slice(cursor, span.end));
           return parts.join('');
         }
-        const parts = [];
+        const parts = new Map();
         for (const [key, sub] of members) {
-          if (!changed.has(key)) parts.push(this.text.slice(sub.keyStart, sub.end));
+          if (!changed.has(key)) parts.set(key, this.text.slice(sub.keyStart, sub.end));
           else if (changed.get(key) !== undefined)
-            parts.push(this.text.slice(sub.keyStart, sub.start) + changed.get(key));
+            parts.set(key, this.text.slice(sub.keyStart, sub.start) + changed.get(key));
         }
         for (const [key, val] of changed) {
-          if (!members.has(key) && val !== undefined) parts.push(JSON.stringify(key) + ':' + val);
+          if (!members.has(key) && val !== undefined) parts.set(key, JSON.stringify(key) + ':' + val);
         }
-        return '{' + parts.join(',') + '}';
+        const keys = branch.order ? new Set([...branch.order, ...parts.keys()]) : parts.keys();
+        return '{' + [...keys].filter(k => parts.has(k)).map(k => parts.get(k)).join(',') + '}';
       };
       return (
         this.text.slice(0, this.root.start) + render(tree, this.root) + this.text.slice(this.root.end)

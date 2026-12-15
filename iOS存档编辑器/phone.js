@@ -26,7 +26,8 @@ window.OWMobile = (() => {
   function brief() { return game ? {club: game.clubName, week: game.state.week ?? 0} : null; }
   function snapshot() {
     return {
-      edits: [...game.doc.edits.values()].map(e => [e.path, e.raw ?? null]),
+      edits: [...game.doc.edits.values()].filter(e => !e.order).map(e => [e.path, e.raw ?? null]),
+      heroPlans: [...game.heroPlans],
       manual: [...game.manualPotential], cancelled: [...game.cancelledBuilds],
       maps: [...game.mapTouched], conflicts: [...game.potentialConflicts],
       selected, anchors:game.perkAnchors||{}, beforeEarly:[...(game.beforeEarly || [])]
@@ -61,6 +62,13 @@ window.OWMobile = (() => {
       next.perkAnchors=draft.anchors||{};
       next.beforeEarly=new Map(draft.beforeEarly || []);
       ModeRules.refresh(next);
+      for (const [playerId, plan] of draft.heroPlans || []) {
+        const pl = next.roster.find(p => p.id === playerId);
+        if (!pl) continue;
+        HeroRules.restore(next, pl, plan);
+        // Reapply current adjustment rules, including for earlier 1.0.7 drafts.
+        if (plan.auto) HeroRules.configure(next, pl, plan.picks, true);
+      }
       ModeRules.validate(next);
       next.manualPotential = new Map(draft.manual || []);
       next.cancelledBuilds = new Set(draft.cancelled || []);
@@ -289,13 +297,16 @@ window.OWMobile = (() => {
     help(life,'查看年龄与体力上限的关系',['年龄','疲劳基线','体力上限'],['≤25',26,27,28,29,30,31,'≥32'].map((x,i)=>[x,i*5,100-i*5]),'体力 = 100 - 疲劳；对于“老”选手，体力上限会随年龄增大而降低，只修改疲劳值不能提高上限。');
   }
   function heroes() {
-    const pl=choosePlayer();if(!pl)return;
+    const pl=choosePlayer();
+    HeroUI.mount(root,game,pl,changed,watches);
+    if(!pl)return;
     const box=el('input','search');box.type='search';box.placeholder='搜索英雄';box.setAttribute('aria-label','搜索英雄');box.value=search;
     const list=el('div','hero-list');root.append(box,list);
     const all=game.heroIds(pl);
     for(const id of all){
       const hero=ArchiveCodec.own(HERO_CATALOG,id)?HERO_CATALOG[id]:null;
-      field(list,{id:'hero-'+id,label:hero?.name||id,path:pp(pl.id,'heroes',id),digits:14,max:99,hero,heroRow:true});
+      field(list,{id:'hero-'+id,label:hero?.name||id,path:pp(pl.id,'heroes',id),digits:14,
+        max:HeroRules.limit,hero,heroRow:true,watch:true,write:v=>HeroRules.edit(game,pl,id,v)});
       list.lastChild.dataset.search=(id+' '+(hero?.name||'')).toLowerCase();
     }
     const none=el('p','nosquad','没有匹配的英雄。');root.append(none);
@@ -311,6 +322,7 @@ window.OWMobile = (() => {
       const button=el('button','modal-action','导入存档');button.onclick=()=>send('import');
       block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴游戏云码或 OWEM1. 长码，也可以选择 TXT 文件。'),button);root.append(block);
       if(section==='advanced') ModeUI.contracts(root,null,null);
+      if(section==='heroes') HeroUI.mount(root,null,null,changed,watches);
       return;
     }
     const meta=el('div','meta');meta.append(el('strong','',game.clubName),el('span','','第 '+(game.state.week??'—')+' 周'));root.append(meta);

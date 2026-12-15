@@ -18,8 +18,8 @@ HERE = Path(__file__).resolve().parent
 DESKTOP = HERE.parent / "存档编辑器源码"
 BUNDLE_ID = "io.github.nam1b0.owemsaveeditor"
 EXECUTABLE = "OWEMEditor"
-VERSION = "1.0.6"
-BUILD_NUMBER = "15"
+VERSION = "1.0.7"
+BUILD_NUMBER = "16"
 FRAMEWORKS = ("UIKit", "Foundation", "WebKit", "UniformTypeIdentifiers", "CoreGraphics")
 
 
@@ -36,13 +36,13 @@ def mobile_web():
     sponsors = json.dumps(json.loads(read(DESKTOP / "assets/sponsors.json")), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     opening = base64.b64encode((DESKTOP / "assets/career-opening.json.gz").read_bytes()).decode("ascii")
     for key, body in {
-        "STYLE": read(DESKTOP / "career.css") + "\n" + read(HERE / "phone.css") + "\n" + read(DESKTOP / "mode.css"), "PHONE": read(HERE / "phone.js"),
+        "STYLE": "\n".join(read(p) for p in (DESKTOP / "career.css", HERE / "phone.css", DESKTOP / "mode.css", DESKTOP / "hero.css")), "PHONE": read(HERE / "phone.js"),
         "CLOUD": read(DESKTOP / "cloud.js"), "CAREER": read(DESKTOP / "career.js"),
         "CAREER_DATA": f'const SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={handles};\nconst CAREER_OPENING="{opening}";',
         "PAKO": "/*\n" + read(DESKTOP / "assets/pako.LICENSE") + "\n*/\n" + read(DESKTOP / "assets/pako.min.js"),
         "HEROES": read(DESKTOP / "assets/heroes.json"), "CODEC": read(DESKTOP / "codec.js"),
         "CONTRACTS": "\n".join(read(DESKTOP / filename) for filename in (
-            "contracts.js", "contract-controls.js", "mode-rules.js", "squad.js", "squad-ui.js", "mode-ui.js")),
+            "hero-rules.js", "contracts.js", "contract-controls.js", "mode-rules.js", "squad.js", "squad-ui.js", "mode-ui.js", "hero-ui.js")),
         "MODEL": read(DESKTOP / "model.js")
     }.items():
         marker = "/*__" + key + "__*/"

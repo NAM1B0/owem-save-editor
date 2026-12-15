@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="application-version" content="1.0.6">
+<meta name="application-version" content="1.0.7">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>守望电竞经理 · 存档编辑器</title>
@@ -1135,6 +1135,7 @@ html[data-toy-container] dialog:modal {
 .deal-goal { grid-column: 1 / -1; }
 .contracts-area .deal-button { width: fit-content; padding: 8px 12px; min-height: 38px; font: inherit; font-weight: 600; border-radius: 6px; cursor: pointer; color: var(--ink, #233b4e); background: var(--paper, white); border: 1px solid var(--line, #b6c5d2); }
 .contracts-area .deal-primary { color: white; background: #284760; }
+
 /* Shared controls use the host's colours, including iOS dark mode. */
 .mx,
 .mx-confirm {
@@ -1684,6 +1685,156 @@ dialog.sq-help {width:min(590px,94vw);padding:0 18px 16px;color:var(--mx-fg)}
   }
 }
 
+/* Shared hero priorities, using both hosts' existing palette and controls. */
+.hp { margin: 0 0 14px; }
+.hp .mx-head { padding-block: 10px; }
+.hp-fold {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.hp-fold { display: flex; align-items: center; gap: 12px; min-height: 34px; font-weight: inherit; }
+.hp-fold::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid var(--mx-muted);
+  border-width: 2px 2px 0 0;
+  transform: translateY(2px) rotate(-45deg);
+}
+.hp-folded .hp-fold::after { transform: translateY(-2px) rotate(135deg); }
+.hp-card.hp-folded > :not(.mx-head) { display:none; }
+.hp-card.hp-folded { padding-bottom: 0; }
+.hp-card.hp-folded .mx-head { margin: 0; border-bottom: 0; }
+.hp-fold:hover { color: var(--mx-accent); }
+.hp .hp-player {
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 1px solid var(--mx-line);
+  border-radius: 7px;
+  background: var(--mx-soft);
+  color: var(--mx-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hp .hp-player { width: min(58%, 16rem); }
+.hp .hp-explain { margin: 7px 0 12px; }
+.hp .hp-explain .mx-note { margin: 0; }
+.hp-slots {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  gap: 9px;
+}
+.hp-slot {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  position: relative;
+  padding: 11px 19px 10px 9px;
+  background: var(--mx-soft);
+  border: 1px solid var(--mx-line);
+  border-radius: 9px;
+}
+.hp-slot:first-child { border-color: var(--mx-accent); }
+.hp-slot:focus-within, .hp-slot:hover { box-shadow: 0 0 0 2px var(--mx-accent); }
+.hp-slot::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  position: absolute;
+  right: 9px;
+  top: 42%;
+  border: solid var(--mx-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.hp-slot select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 16px;
+}
+.hp-slot img {
+  display: block;
+  object-fit: cover;
+  width: 38px;
+  height: 41px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--mx-line);
+}
+.hp .hp-slot img[hidden] { display:none; }
+.hp-rank {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  min-width: 18px;
+  border-radius: 4px;
+  text-align: center;
+  background: #304863;
+  color: white;
+  font-weight: 750;
+  font-size: 12px;
+}
+.hp-slot:first-child .hp-rank { background: var(--mx-accent); color: var(--mx-paper); }
+.hp-slot.hp-missed { border-color: var(--critical,var(--red)); }
+.hp-caption { min-width: 0; }
+.hp-caption strong, .hp-number {
+  display: block;
+  font-size: .91rem;
+  line-height: 1.4;
+}
+.hp-number {
+  font-size: .82rem;
+  color: var(--mx-muted);
+  overflow-wrap: anywhere;
+}
+.hp-number { font-variant-numeric: tabular-nums; }
+.hp-raised .hp-number { font-size: .77rem; }
+.hp-raised .hp-number { color: var(--mx-accent); font-weight: 650; }
+.hp-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.hp-bar { margin-top: 9px; }
+.hp-bar .mx-note { margin:0; flex: 1 1 16em; }
+.hp-bar .mx-row.hp-auto {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+.hp .hp-auto span { max-width: none; font-size: .93rem; }
+.hp-bar .mx-button { margin: 0 0 0 auto; }
+@media(max-width:1100px) {
+  .hp-slots { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  .hp .hp-player { min-height: 42px; font-size: 16px; }
+  .hp-slots { gap: 7px; }
+  .hp-bar .mx-note { flex-basis: 100%; order: 3; }
+}
+@media(max-width:560px) {
+  .hp-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hp-slot { padding-block: 7px; gap: 7px; }
+  .hp-slot img { width: 33px; height: 36px; }
+}
+
 .close {
   display: grid;
   place-items: center;
@@ -2201,7 +2352,14 @@ const ArchiveCodec = (() => {
     }
     raw(path) {
       const entry = this.edits.get(pathKey(path));
-      return entry ? entry.raw : this.original(path);
+      return entry && !entry.order ? entry.raw : this.original(path);
+    }
+    // Store key order independently of numeric edits. An object replacement
+    // would mask its edited children and reformat untouched decimal tokens.
+    reorder(path, order) {
+      const original = [...(this.members(this.span(path))?.keys() || [])];
+      if (order.every((key, i) => key === original[i])) this.reset(path);
+      else this.edits.set(pathKey(path), {path, order: [...order]});
     }
     put(path, raw) {
       const key = pathKey(path);
@@ -2220,8 +2378,11 @@ const ArchiveCodec = (() => {
           if (!branch.children.has(key)) branch.children.set(key, { children: new Map() });
           branch = branch.children.get(key);
         }
-        branch.leaf = true;
-        branch.raw = edit.raw;
+        if (edit.order) branch.order = edit.order;
+        else {
+          branch.leaf = true;
+          branch.raw = edit.raw;
+        }
       }
       const render = (branch, span) => {
         if (branch.leaf) return branch.raw;
@@ -2229,6 +2390,7 @@ const ArchiveCodec = (() => {
         const changed = new Map();
         for (const [key, child] of branch.children) changed.set(key, render(child, members.get(key)));
         const restructure =
+          branch.order ||
           !span ||
           this.text[span.start] !== '{' ||
           [...changed].some(([k, v]) => !members.has(k) || v === undefined);
@@ -2243,16 +2405,17 @@ const ArchiveCodec = (() => {
           parts.push(this.text.slice(cursor, span.end));
           return parts.join('');
         }
-        const parts = [];
+        const parts = new Map();
         for (const [key, sub] of members) {
-          if (!changed.has(key)) parts.push(this.text.slice(sub.keyStart, sub.end));
+          if (!changed.has(key)) parts.set(key, this.text.slice(sub.keyStart, sub.end));
           else if (changed.get(key) !== undefined)
-            parts.push(this.text.slice(sub.keyStart, sub.start) + changed.get(key));
+            parts.set(key, this.text.slice(sub.keyStart, sub.start) + changed.get(key));
         }
         for (const [key, val] of changed) {
-          if (!members.has(key) && val !== undefined) parts.push(JSON.stringify(key) + ':' + val);
+          if (!members.has(key) && val !== undefined) parts.set(key, JSON.stringify(key) + ':' + val);
         }
-        return '{' + parts.join(',') + '}';
+        const keys = branch.order ? new Set([...branch.order, ...parts.keys()]) : parts.keys();
+        return '{' + [...keys].filter(k => parts.has(k)).map(k => parts.get(k)).join(',') + '}';
       };
       return (
         this.text.slice(0, this.root.start) + render(tree, this.root) + this.text.slice(this.root.end)
@@ -2423,7 +2586,7 @@ const GameCloud = (() => {
     const scope = {
       basic: '仓库扩至每种 18 件，四种训练物资各设为 9999。资金、战术点、图池和团队默契、俱乐部声望和等级、选手士气、俱乐部建筑等级都会被设为最高，正在施工的建筑直接完工。\n\n全队选手的队龄设为 9999 周，所有可修改的队友关系设为 100（羁绊），包含替补。',
       advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。\n\n不会修改选手合同、挂牌、加薪申请、续约谈判和赞助合同。',
-      heroes: '所有签约选手的英雄池中，每个英雄的熟练度都设为 99。当前未选中的选手和筛选后未显示的英雄也会一起修改。'
+      heroes: '全队所有英雄的熟练度都将提升至 999，包括替补和筛选后未显示的英雄。已超过 999 的原值保留。\n\n保留设置的英雄优先顺序，未设置的选手沿用当前前六。剧情加练可能让对应英雄的熟练度回落至 99。'
     };
     return scope[page] + '\n\n确认后无法撤销此操作。';
   }
@@ -2525,6 +2688,7 @@ const GameCloud = (() => {
       this.potentialConflicts = new Set();
       this.cancelledBuilds = new Set();
       this.mapTouched = new Set();
+      this.heroPlans = new Map();
       this.refreshRoster();
     }
     refreshRoster() {
@@ -2681,8 +2845,7 @@ const GameCloud = (() => {
           this.setNumber(playerPath(pl.id, 'age'), '1');
         }
       } else if (page === 'heroes') {
-        for (const pl of this.roster)
-          for (const key of this.heroIds(pl)) this.setNumber(playerPath(pl.id, 'heroes', key), '99');
+        HeroRules.maximize(this);
       }
     }
     heroIds(pl) {
@@ -2707,6 +2870,140 @@ const GameCloud = (() => {
     units,
     normalize
   };
+})();
+</script>
+<script>// The game uses stable descending sort on heroes. Store only order and mastery
+// in OWEM1. The adjustment switch belongs to this editor.
+const HeroRules = (() => {
+  'use strict';
+  const R = EditorModel, limit = 999, count = 6;
+  const path = (pl, ...ids) => R.playerPath(pl.id, 'heroes', ...ids);
+  const raw = (g, pl, hero) => g.number(path(pl, hero));
+  const valid = value => {
+    const p = R.parts(value);
+    return p && p.n >= 0n && p.n <= BigInt(limit) * 10n ** BigInt(p.scale);
+  };
+  function check(g, pl, picks) {
+    const ids = g.heroIds(pl);
+    if (!Array.isArray(picks) || picks.length !== Math.min(count, ids.length) ||
+        new Set(picks).size !== picks.length || picks.some(h => !ids.includes(h)))
+      throw Error('请为每个优先位选择不同的本位置英雄。');
+  }
+  function ranked(g, pl) {
+    const plan = g.heroPlans.get(pl.id);
+    const ids = [...new Set([...(plan?.picks || []), ...g.heroIds(pl)])];
+    const values = new Map(ids.map(h => [h, Number(raw(g, pl, h))]));
+    return ids.sort((a, b) => values.get(b) - values.get(a));
+  }
+  function preferred(g, pl) {
+    const plan = g.heroPlans.get(pl.id);
+    if (plan) return plan.picks;
+    // A native save lists heroes in catalog order. A custom prefix remains
+    // the stored tie-break even when subsequent training changes ranks.
+    const ids = pl.heroes, front = ids.slice(0, count);
+    const original = Object.keys(HERO_CATALOG).filter(h => ids.includes(h));
+    if (original.length === ids.length && front.some((h, i) => h !== original[i]))
+      return front;
+    return ranked(g, pl).slice(0, count);
+  }
+  function restore(g, pl, plan) {
+    check(g, pl, plan.picks);
+    g.doc.reorder(path(pl), plan.picks);
+    g.heroPlans.set(pl.id, plan);
+  }
+  function reset(g, pl) {
+    const prev = g.heroPlans.get(pl.id);
+    if (!prev) return;
+    for (const [hero, value] of Object.entries(prev.before)) {
+      if (value === null) g.doc.reset(path(pl, hero));
+      else g.setNumber(path(pl, hero), value);
+    }
+    g.doc.reset(path(pl));
+    g.heroPlans.delete(pl.id);
+  }
+  // Undo the previous automatic raises before computing the next preview.
+  // A hero dropped from the six therefore retains its own exact manual value.
+  function configure(g, pl, picks, auto) {
+    check(g, pl, picks);
+    reset(g, pl);
+    const before = Object.create(null);
+    const pool = g.heroIds(pl);
+    if (auto && pool.some(h => !valid(raw(g, pl, h)))) auto = false;
+    if (auto) {
+      // Compare exact decimal tokens. A tie is enough because the requested
+      // keys are serialized first. Include unselected heroes even at slot six.
+      const values = pool.map(h => R.parts(raw(g, pl, h)));
+      const scale = Math.max(0, ...values.map(v => v.scale));
+      const unit = 10n ** BigInt(scale);
+      const remaining = new Map(pool.map((h,i) => [h, values[i].n * 10n ** BigInt(scale - values[i].scale)]));
+      for (const [i,h] of picks.entries()) {
+        const current = remaining.get(h);
+        remaining.delete(h);
+        let next = 0n;
+        for (const score of remaining.values()) if (score > next) next = score;
+        if (current >= next) continue;
+        // Only the first promotion rounds up. Copy the previous slot's exact
+        // token for later promotions, including any raise already made there.
+        const target = i === 0 ? String((next + unit - 1n) / unit) : raw(g, pl, picks[i - 1]);
+        const key = path(pl, h);
+        before[h] = g.doc.raw(key) ?? null;
+        g.setNumber(key, target);
+      }
+    }
+    restore(g, pl, {picks: [...picks], auto, before});
+  }
+  function change(g, pl, index, hero) {
+    const plan = g.heroPlans.get(pl.id);
+    const picks = [...preferred(g, pl)];
+    const other = picks.indexOf(hero);
+    if (other === index) return;
+    // The index is the final slot. Preserve the relative order of everyone
+    // else, including earlier manual choices, when moving in either direction.
+    if (other >= 0) picks.splice(other, 1);
+    picks.splice(index, 0, hero);
+    configure(g, pl, picks.slice(0, count), !!plan?.auto);
+  }
+  function edit(g, pl, hero, value) {
+    if (!valid(value)) throw Error('英雄熟练度须在 0–999 之间。');
+    if (!g.heroIds(pl).includes(hero)) throw Error('该选手的英雄池中没有此英雄。');
+    // A deliberate manual edit takes precedence over the automatic adjustment.
+    const plan = g.heroPlans.get(pl.id);
+    if (plan?.auto) {
+      plan.auto = false;
+      plan.before = {};
+    }
+    g.setNumber(path(pl, hero), value);
+  }
+  function maximize(g) {
+    for (const pl of g.roster) {
+      const picks = preferred(g, pl);
+      restore(g, pl, {picks: [...picks], auto: false, before: {}});
+      for (const h of g.heroIds(pl)) {
+        if (valid(raw(g, pl, h))) g.setNumber(path(pl, h), String(limit));
+      }
+    }
+  }
+  function validate(g) {
+    for (const {path: p, raw: value, order} of g.doc.edits.values()) {
+      if (p[1] !== 'players' || p[3] !== 'heroes') continue;
+      if (order) {
+        const pl = g.roster.find(v => v.id === p[2]);
+        if (!pl) throw Error('请核对默认英雄对应的选手。');
+        check(g, pl, order);
+      } else if (p.length !== 5 || !valid(value)) throw Error('英雄熟练度须在 0–999 之间。');
+    }
+  }
+  function conflicts(g) {
+    const owners = new Map();
+    for (const pl of g.roster) {
+      const first = ranked(g, pl)[0];
+      if (!first) continue;
+      if (!owners.has(first)) owners.set(first, []);
+      owners.get(first).push(pl.name);
+    }
+    return [...owners].filter(([, names]) => names.length > 1);
+  }
+  return {limit, count, raw, valid, ranked, preferred, configure, change, reset, restore, edit, maximize, validate, conflicts};
 })();
 </script>
 <script>/* The fixtures are local opening saves from the six regional career setups. */
@@ -4189,6 +4486,7 @@ const ModeRules = (() => {
   }
   function validate(g) {
     Squad.validate(g);
+    HeroRules.validate(g);
     for (const { path, raw } of g.doc.edits.values()) {
       if (path[0] === 'summary' && path[1] === 'generation') integer(JSON.parse(raw), 0, 999, '经理代数');
       if (path[1] === 'goals')
@@ -4494,6 +4792,14 @@ const SquadUI = (() => {
   const signed = x => (x > 0 ? '+' : '') + x;
   const pct = x => Number((x * 100).toFixed(6)) + '%';
   const help = {
+    mastery: ['英雄熟练度的三套上限',
+      ['每周训练 · 最高 107', '训练前的六项能力按位置加权，不取整再加 8，就是本周成长上限。基础能力 96.5 时可练到 104.5。除休息外，训练只提升当前熟练度最高的四个英雄。已有数值高于成长上限时，普通训练会保留原值。'],
+      ['剧情加练 · 写入上限 99', '只要避开直接修改该英雄熟练度的剧情选项，日常训练和比赛就能保留超过 99 的原值。遇到事件本身不会扣分。实测在「训练赛手感火热」中，回声 107 选择「围绕该英雄加练」会降到 99，选择「保持全队均衡」仍为 107。其他英雄不受这次加练影响。'],
+      ['比赛修正 · 有修正时最高 100', '选英雄界面显示存档值四舍五入后的整数。开赛时，韩国赛区加 2，其他赛区加 0，再叠加选手临时状态。合计为 0 时直接使用原值，否则将修正后的数值限制在 1–100。正面状态也可能使超过 100 的数值临时降低，赛后不会写回。', ['存档值','赛区及状态','比赛用值'], [
+        ['107','国服，无状态','107'],['107','国服，手感 +3','100'],['107','韩国 +2','100'],['107','韩国 +2，状态 −2','107']
+      ]],
+      ['编辑与更新', '编辑器可输入 0–999，最高保留 14 位小数。999 是编辑器允许填写的最大值。游戏版本更新若重算某名选手的数值，其英雄熟练度也可能被重算至 99 以内。建议保留原存档。']
+    ],
     relations: ['队内关系的影响',
       ['关系值从哪里来', '同一对选手共用一个数值。历史同队、国家队或执教经历提供最高 45 点。共同效力每周增加 0.6，最多 30 点，再加剧情修正，总值限制在 −100 至 100。游戏指定的部分组合始终为 0。'],
       ['五档关系', '当前值决定下表中的意向分和每对首发的默契修正。', ['关系','数值','意向','默契'], S.tiers.map(t=>[t.name,t.range,signed(t.intent),signed(t.synergy)])],
@@ -4798,7 +5104,7 @@ const SquadUI = (() => {
     root.append(note('成功加成范围 0 至 999，失败加成范围 −999 至 0。当前已用项的加成修改后直接生效，其余数值为预设。点击「写入」会替换本季唯一记录，游戏按正值判断成功，0 视为未打动。'));
     return draw;
   }
-  return {basic,earlySwitch,renewal};
+  return {basic,earlySwitch,renewal,guide};
 })();
 </script>
 <script>const ModeUI = (() => {
@@ -5800,6 +6106,153 @@ const SquadUI = (() => {
     controls: {el, box, group, note, row, value, button, confirmAction, attempt} };
 })();
 </script>
+<script>const HeroUI = (() => {
+  'use strict';
+  const H = HeroRules;
+  const entry = id => ArchiveCodec.own(HERO_CATALOG, id) ? HERO_CATALOG[id] : null;
+  const name = id => entry(id)?.name || id || '—';
+  const picture = (img, id) => {
+    const src = entry(id)?.image;
+    img.hidden = !src;
+    if (src && img.getAttribute('src') !== src) img.src = src;
+    img.alt = '';
+  };
+  const describe = value => {
+    const p = EditorModel.parts(value);
+    return p ? EditorModel.fixed(p.n, p.scale) : '—';
+  };
+  const compact = value => {
+    const full = describe(value);
+    return full.replace(/(\.\d{2})\d+$/, '$1…');
+  };
+  function mount(parent, g, pl, changed, watches, choose) {
+    const {el, group, note, button} = ModeUI.controls;
+    const section = group(parent, 'mx hp');
+    const card = group(section, 'mx-box hp-card');
+    const head = group(card, 'mx-head');
+    const title = el('h3'), fold = el('button','hp-fold','默认英雄');
+    fold.type = 'button';
+    title.append(fold);
+    head.append(title);
+    function expand(open) {
+      fold.setAttribute('aria-expanded', String(open));
+      card.classList.toggle('hp-folded', !open);
+    }
+    expand(!g?.heroFolded);
+    fold.onclick = () => {
+      const open = card.classList.contains('hp-folded');
+      if (g) g.heroFolded = !open;
+      expand(open);
+    };
+    if (choose) {
+      const player = el('select', 'hp-player');
+      player.id = 'hero-player';
+      player.setAttribute('aria-label', '默认英雄设置选手');
+      for (const p of g?.roster || []) player.add(new Option(p.name + ' · ' + EditorModel.roles[p.role], p.id));
+      if (!pl) player.add(new Option('暂无选手', ''));
+      player.value = pl?.id || '';
+      player.disabled = !pl;
+      player.onchange = () => choose(player.value);
+      head.append(player);
+    } else if (pl) head.append(el('span', 'mx-badge', pl.name));
+    const explain = group(card, 'sq-explain hp-explain');
+    explain.append(note('普通训练上限为训练前未取整的基础能力加 8，最高 107。日常游玩只要避开直接修改该英雄熟练度的剧情选项，就能保留超过 99 的值。否则可能回落到 99。'), SquadUI.guide('mastery'));
+    if (!g || !pl) {
+      card.append(note(g ? '签约选手后可设置英雄优先顺序。' : '导入存档后，可为每名签约选手设置六个优先英雄。'));
+      return;
+    }
+    const ids = g.heroIds(pl);
+    const slots = group(card, 'hp-slots');
+    const controls = ids.slice(0, H.count).map((_, i) => {
+      const cell = el('label', 'hp-slot');
+      const image = el('img'), label = el('strong'), value = el('span', 'hp-number');
+      const picker = el('select');
+      picker.id = 'hero-priority-' + (i + 1);
+      picker.setAttribute('aria-label', '第' + (i + 1) + '优先英雄');
+      const caption = el('span', 'hp-caption');
+      caption.append(label, value);
+      cell.append(el('span', 'hp-rank', String(i + 1)), image, caption, picker);
+      slots.append(cell);
+      picker.onchange = () => {
+        H.change(g, pl, i, picker.value);
+        changed();
+      };
+      return {cell, image, label, value, picker};
+    });
+    const bar = group(card,'hp-bar');
+    const toggle = el('label','mx-row hp-auto');
+    const auto = el('input','mx-switch');
+    auto.id = 'hero-auto';
+    auto.type = 'checkbox';
+    auto.setAttribute('role','switch');
+    auto.onchange = () => {
+      H.configure(g, pl, H.preferred(g, pl), auto.checked);
+      changed();
+    };
+    toggle.append(auto, el('span','','自动调整熟练度'));
+    const reset = button('重置顺序', () => {
+      H.reset(g, pl);
+      changed();
+    });
+    reset.id='hero-reset';
+    const hint = note('');
+    bar.append(toggle, hint, reset);
+    const effective = note('', true);
+    effective.id = 'hero-effective';
+    effective.setAttribute('aria-live','polite');
+    card.append(effective);
+
+    const conflicts = note('',true);
+    conflicts.id = 'hero-conflicts';
+    card.append(conflicts);
+    let optionKey;
+    function sync() {
+      const plan = g.heroPlans.get(pl.id);
+      const actual = H.ranked(g, pl);
+      const desired = H.preferred(g, pl);
+      const differs = desired.some((id,i) => id !== actual[i]);
+      const over = actual.some(h => !H.valid(H.raw(g,pl,h)));
+      const key = JSON.stringify([desired,actual]);
+      for (const [i, c] of controls.entries()) {
+        const hero = desired[i], title = name(hero), score = H.raw(g, pl, hero);
+        const was = plan && Object.hasOwn(plan.before,hero) ? plan.before[hero] ?? '0' : null;
+        if (optionKey !== key) {
+          c.picker.replaceChildren();
+          for (const h of actual) {
+            const rank = desired.indexOf(h);
+            c.picker.add(new Option(name(h) + (rank === -1 ? '' : ' · 第 ' + (rank+1) + ' 位'), h));
+          }
+          c.picker.value = hero;
+          picture(c.image, hero);
+          c.label.textContent = title;
+        }
+        c.value.textContent = (was === null ? '' : compact(was) + ' → ') + compact(score);
+        c.cell.title = title + ' · ' + (was === null ? '' : describe(was) + ' → ') + describe(score);
+        c.cell.classList.toggle('hp-raised', was !== null);
+        c.cell.classList.toggle('hp-missed', hero !== actual[i]);
+      }
+      optionKey = key;
+      reset.disabled = !plan;
+      auto.checked = !!plan?.auto;
+      auto.disabled = !ids.length || !!over;
+      hint.textContent = over ? '原档有超过 999 的熟练度，已保留原值。自动调整无法追平该数值。'
+        : auto.checked ? '插入英雄后，其余英雄依次顺延。只提升排不到指定位次的英雄。首选补到全池最高值并向上取整，其余补到前一位的熟练度，保留小数。关闭可撤销调整，手动改值会保留调整并关闭开关。'
+        : '选中的英雄移到指定位置，其余英雄保持相对顺序。游戏优先选熟练度高的英雄，同值时按这里的顺序选择。';
+      hint.classList.toggle('mx-warning', !!over);
+      effective.hidden = !differs;
+      if (differs) effective.textContent = '熟练度优先，所设顺序未完全生效。实际前六为 ' +
+        actual.slice(0,H.count).map(name).join('、') + '。' + (over ? '' : '可开启自动调整。');
+      const collisions = H.conflicts(g);
+      conflicts.hidden = !collisions.length;
+      conflicts.textContent = collisions.length ? '首选重复 · ' +
+        collisions.map(([hero, users]) => users.join('、') + ' 都首选' + name(hero)).join('。') + '。' : '';
+    }
+    sync();
+    watches.push(sync);
+  }
+  return {mount};
+})();
+</script>
 <script>(() => {
   'use strict';
   const maxAbility = 99;
@@ -5822,7 +6275,7 @@ const SquadUI = (() => {
   const pages = {
     basic: ['基础修改', '调整俱乐部资源、队内关系和队龄'],
     advanced: ['进阶修改', '直接修改游戏本体的部分数值'],
-    heroes: ['英雄熟练度', '每列一名签约选手，可按位置筛选']
+    heroes: ['英雄熟练度', '设置开局英雄，按位置查看和修改全队熟练度']
   };
   const icons = {
     trophy:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-5 1h10"/>',
@@ -6420,6 +6873,13 @@ const SquadUI = (() => {
     const wrap = el('div', 'card hero-card'),
       filters = el('div', 'filter-set');
     const roster = game?.roster || [];
+    const pl = roster.find(p => p.id === selected) || roster[0];
+    if (pl) selected = pl.id;
+    HeroUI.mount(editor, game, pl, changed, watchers, id => {
+      selected = id;
+      renderPanel();
+      scrollSafeFocus($('hero-player'));
+    });
     for (const [id, name] of [['all', '全部位置'], ...Object.entries(R.roles)]) {
       const b = el('button', '', name);
       b.type = 'button';
@@ -6500,8 +6960,10 @@ const SquadUI = (() => {
             id: 'hero-' + pl.id + '-' + id,
             label: pl.name + ' ' + name,
             digits: 14,
-            max: 99,
+            max: HeroRules.limit,
             path: pp(pl.id, 'heroes', id),
+            write: v => HeroRules.edit(game, pl, id, v),
+            watch: pl.id === selected,
             compact: true
           })
         );

@@ -20,7 +20,7 @@
   const pages = {
     basic: ['基础修改', '调整俱乐部资源、队内关系和队龄'],
     advanced: ['进阶修改', '直接修改游戏本体的部分数值'],
-    heroes: ['英雄熟练度', '每列一名签约选手，可按位置筛选']
+    heroes: ['英雄熟练度', '设置开局英雄，按位置查看和修改全队熟练度']
   };
   const icons = {
     trophy:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-5 1h10"/>',
@@ -618,6 +618,13 @@
     const wrap = el('div', 'card hero-card'),
       filters = el('div', 'filter-set');
     const roster = game?.roster || [];
+    const pl = roster.find(p => p.id === selected) || roster[0];
+    if (pl) selected = pl.id;
+    HeroUI.mount(editor, game, pl, changed, watchers, id => {
+      selected = id;
+      renderPanel();
+      scrollSafeFocus($('hero-player'));
+    });
     for (const [id, name] of [['all', '全部位置'], ...Object.entries(R.roles)]) {
       const b = el('button', '', name);
       b.type = 'button';
@@ -698,8 +705,10 @@
             id: 'hero-' + pl.id + '-' + id,
             label: pl.name + ' ' + name,
             digits: 14,
-            max: 99,
+            max: HeroRules.limit,
             path: pp(pl.id, 'heroes', id),
+            write: v => HeroRules.edit(game, pl, id, v),
+            watch: pl.id === selected,
             compact: true
           })
         );

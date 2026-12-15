@@ -564,6 +564,7 @@ const ModeRules = (() => {
   }
   function validate(g) {
     Squad.validate(g);
+    HeroRules.validate(g);
     for (const { path, raw } of g.doc.edits.values()) {
       if (path[0] === 'summary' && path[1] === 'generation') integer(JSON.parse(raw), 0, 999, '经理代数');
       if (path[1] === 'goals')
