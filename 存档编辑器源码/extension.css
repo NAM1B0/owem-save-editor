@@ -1,3 +1,34 @@
+.market-reminders .mx-note {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .85em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.market-reminders .market-caution {
+  color: #91500a;
+  font-weight: 600;
+}
+@media (prefers-color-scheme: dark) {
+  #screen .market-reminders .market-caution {
+    color: #ffca83;
+  }
+}
+.retirement-controls {
+  margin-top: 12px;
+  border-top: 1px solid var(--mx-line);
+}
+.retirement-controls .mx-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.retirement-controls .mx-row {
+  min-height: 44px;
+}
+.retirement-controls h3 {
+  font-size: 1em;
+  margin: 14px 0 6px;
+}
 .ext-grid,
 .market,
 .market-detail,

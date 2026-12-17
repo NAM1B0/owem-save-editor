@@ -77,7 +77,16 @@
 #career-capacity { width: auto; min-width: 76px; }
 .career-filters { margin: 10px 0; flex-wrap: wrap; }
 .career-filters label:first-child { flex: 1; min-width: 145px; }
-#career-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 0 16px; }
+#career-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr)); gap: 0 16px; }
+.career-filters label { min-width: 0; flex: 1 1 128px; }
+.career-filters label:first-child { flex-basis: 230px; }
+.career-filters select { width: 100%; }
+#career-effects:not(:empty) { margin: 10px 0; border-left: 3px solid var(--mx-accent); padding-left: 10px; }
+#career-results .button { padding-inline: 8px; flex-shrink: 0; }
+.career-profile .sq-title { gap: 8px; }
+.career-profile h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.career-attrs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; font-size: .92rem; }
+.career-attrs span { background: var(--mx-soft); padding: 7px 3px; text-align: center; border-radius: 6px; }
 .career-player { padding: 7px 0; border-top: 1px solid var(--line); gap: 8px; }
 .career-player > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .career-player small, .career-player > span { display: block; font-size: 12px; color: var(--muted); }
@@ -93,15 +102,15 @@
 #career-bet-count { margin-left: 4px; color: var(--muted); font-size: .82rem; font-weight: 500; }
 .selected-player {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(92px, 140px) minmax(86px, 120px) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, 140px) minmax(86px, 120px) minmax(96px, 120px) auto auto;
 }
 .selected-player > strong { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .selected-player > strong small { background: var(--soft); border-radius: 4px; padding: 2px 6px; font-weight: 550; }
 .selected-player[data-contract="bet"] > strong small { color: var(--accent, var(--sea)); background: var(--accent-bg, #e2f3ef); }
-.selected-player input { box-sizing: border-box; font-variant-numeric: tabular-nums; }
-.career-contract-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.career-setup .button.career-switch, .career-contract-actions .button { font-size: 14px; white-space: nowrap; }
 .selected-player label { min-width: 0; }
+.selected-player input, .selected-player select { box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.career-contract-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.career-contract-actions .button, .selected-player .career-switch { font-size: 14px; white-space: nowrap; }
 .selected-player > button { align-self: end; min-height: 36px; }
 .career-pager { justify-content: center; margin: 10px 0; font-size: 13px; }
 .career-credit { display: block; margin-top: 10px; font-size: 11px; }
@@ -112,15 +121,18 @@
   .career-inputs { width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); }
   #career-form { padding-inline: 12px; }
 }
-@media (max-width: 640px) {
-  .selected-player { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 6px 8px; padding: 10px 0; }
-  .selected-player > strong { grid-column: 1 / 3; }
-  .selected-player .career-remove { grid-column: 3; grid-row: 1; justify-self: end; }
-  .selected-player .career-switch { grid-column: 3; grid-row: 2; }
+@media (max-width: 720px) {
+  .selected-player { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 10px 0; }
+  .selected-player > strong { grid-column: 1 / 4; }
+  .selected-player .career-switch { grid-column: 4 / 6; grid-row: 1; }
+  .selected-player .career-remove { grid-column: 6; grid-row: 1; }
+  .selected-player > label { grid-column: span 2; }
+  .selected-player > button { align-self: center; }
+  .career-setup .selected-player .button { padding-inline: 2px; font-size: 13px; }
+  .career-setup .selected-player :is(input,select) { font-size: 16px; padding-inline: 4px; min-height: 42px; }
   .career-contract-actions { width: 100%; }
   .career-contract-actions .button { flex: 1 1 auto; padding-inline: 6px; }
-  .selected-player input, .selected-player .career-switch, .career-contract-actions .button { min-height: 42px; }
-  .selected-player input { font-size: 16px; padding-inline: 5px; }
+  .selected-player > button, .career-contract-actions .button { min-height: 42px; }
 }
 
 .contracts-area { display: grid; min-width: 0; gap: 12px; margin: 14px 0; }

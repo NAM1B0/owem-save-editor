@@ -18,7 +18,7 @@
     lastAction = '等待导入';
   let watchers = [];
   const pages = {
-    market: ['转会市场', '查询引援资格，修改非本队选手的能力与英雄熟练度'],
+    market: ['转会市场', '查看引援资格与历史队友，签约选手或修改能力与英雄熟练度'],
     basic: ['基础修改', '调整俱乐部资源、队内关系和队龄'],
     advanced: ['进阶修改', '直接修改游戏本体的部分数值'],
     heroes: ['英雄熟练度', '设置开局英雄，按位置查看和修改全队熟练度']
@@ -79,7 +79,8 @@
     if (msg && !error) messageTimer = setTimeout(() => { node.textContent = ''; }, 5000);
   }
   function summary() {
-    const n = game?.doc.edits.size || 0;
+    const pending = game?.seasonProtection?.size || 0;
+    const n = (game?.doc.edits.size || 0) + pending;
     $('panel').inert = busy;
     document.querySelector('.tab-bar').inert = busy;
     const hasCode = !!game && !n && !typedCode && !!currentCode;
@@ -100,7 +101,7 @@
         el('strong', '', game.clubName),
         el('span', 'chip', '第 ' + (game.state.week ?? '—') + ' 周')
       );
-      if (n) info.append(el('span', 'chip edited', '待导出'));
+      if (n) info.append(el('span', 'chip edited', pending ? '导出时开启转会期 · 保护 ' + pending + ' 人' : '待导出'));
     }
   }
   function changed() {
@@ -612,7 +613,7 @@
       helpButton('查看年龄与体力上限的关系', 'age')
     );
     life.outer.append(note);
-    Extras.stamina(life.outer, game, pl, watchers);
+    Extras.stamina(life.outer, game, pl, watchers, changed);
     layout.append(playerCard.outer, life.outer);
     ModeUI.contracts(editor, game, pl, changed, renderPanel, watchers);
     Extras.advanced(editor, game, pl, changed, watchers, renderPanel);
@@ -870,17 +871,21 @@
     say('正在生成存档码…');
     try {
       ModeRules.validate(game);
-      const json = game.doc.serialize();
+      const json = Retirement.exportJSON(game);
       R.validateRecord(JSON.parse(json));
       await nextPaint();
       const unchanged = json === game.doc.text;
       const code = unchanged ? currentCode : ArchiveCodec.pack(json);
       const next = new R.GameSave(new ArchiveCodec.SourceJSON(json), maxAbility);
+      next.beforeProtect = game.beforeProtect;
+      next.revivalChoices = game.revivalChoices;
+      if (!game.seasonProtection?.size) next.pausedProtection = game.pausedProtection;
+      const settled = game.seasonProtection?.size;
       displayCode(code);
       lastAction = '已导出 · ' + numberLabel(code.length) + ' 字符';
       game = next;
       renderPanel();
-      say(unchanged ? '存档内容未变，已沿用原长码，可以全选复制或下载。' : '新存档码已写入上方输入框，可以全选复制或下载。');
+      say(settled ? '已开启本赛季转会期并完成退役结算，日期和周数未变。可复制或下载新存档码。' : unchanged ? '存档内容未变，已沿用原长码，可以全选复制或下载。' : '新存档码已写入上方输入框，可以全选复制或下载。');
     } catch (e) {
       say(e.message || '生成失败，请重新核对输入。', true);
     } finally {
@@ -932,7 +937,7 @@
   });
   $('save-original').onclick = () => download('txt', true);
   function download(format, original=false) {
-    if (!game || (original ? !importedCode : typedCode || game.doc.edits.size || !currentCode)) return;
+    if (!game || (original ? !importedCode : typedCode || game.doc.edits.size || game.seasonProtection?.size || !currentCode)) return;
     try {
       const bytes = format === 'txt' ? ArchiveCodec.txt(original ? importedCode : currentCode) : ArchiveCodec.docx(currentCode);
       const mime =

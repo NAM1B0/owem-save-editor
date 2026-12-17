@@ -111,9 +111,82 @@ const Extras = (() => {
       msg.textContent = text;
     };
   }
-  function stamina(parent, g, p, list) {
+  function toggle(parent, label, apply) {
+    const field = el('input', 'mx-switch');
+    field.type = 'checkbox';
+    field.setAttribute('role', 'switch');
+    field.onchange = () => {
+      if (!ModeUI.controls.attempt(parent, () => apply(field.checked))) field.checked = !field.checked;
+    };
+    return row(parent, label, field);
+  }
+  function permanentGuide() {
+    return SquadUI.guideButton('免自然退役说明',
+      ['长期保护', '开启后，游戏会在每个赛季末跳过该选手的自然退役抽签。自由签约待遇、抽签顺序和剩余退役名额可能随之改变，其他选手的退役结果也可能变化。'],
+      ['哪些选手本身就不会自然退役？', '游戏按选手的原始资料判断，转会不会改变资格。以下三类选手本身就不会自然退役。\n\n① 国籍标为中国（China）的选手，原始赛区不限。\n② 原始赛区为国区，且国籍栏为中国香港（Hong Kong）、中国澳门（Macau）、中国台湾（Taiwan）或空白的选手。\n③ 请神池中的所有选手。\n\n例如，韩国选手即使效力于国区战队，也不会因此自动免退役。\n\n游戏会跳过这些选手的自然退役抽签。两个开关都会自动勾选并锁定，不会改写复出记录。'],
+      ['复出签约优惠', '手动开启长期保护会写入复出记录。' + Retirement.discount],
+      ['仍会发生的情况', '年龄衰退、服役和合同到期离队仍按游戏规则处理。退伍归队时游戏会重写复出赛季，长期保护可能失效。'],
+      ['关闭长期保护', '手动开启后再关闭，会恢复原来的复出记录。原本没有记录的选手会清除该字段。导入时已有长期保护的选手，关闭后记为上一赛季复出。若仍符合条件，先前手动勾选的单次保护也会恢复。']
+    );
+  }
+  function seasonEndGuide(g) {
+    return SquadUI.guideButton('本赛季末免退役说明',
+      ['和「免自然退役」有什么区别？', '单次保护只免去该选手本赛季末的自然退役。其他选手本次的抽签结果不变，受保护选手的复出签约优惠资格也不变。',
+        ['影响', '免自然退役', '本赛季末免退役'], [
+          ['保护期限', '持续生效', '仅本赛季末'],
+          ['其他选手', '退役结果可能改变', '本次退役结果不变'],
+          ['复出记录', '写入复出记录', '保留原状'],
+          ['签约优惠', '满足条件时可享受', '不新增、不取消'],
+          ['转会期', '不会提前开启', '手动勾选后导出即开启']
+        ]],
+      ['为什么其他选手的抽签结果不变？', '长期保护会让选手跳过抽签。单次保护按原名单和原顺序抽签，保留各位置的人数保底。勾选的选手如果抽中退役，只免去他本人的这次自然退役，不会改抽另一人。'],
+      ['自由签约待遇', '长期保护会写入复出记录，选手成为自由选手且本队该位置缺人时，可能享受复出签约优惠。单次保护不改复出记录，原来没有优惠资格的选手不会因此获得资格，原有资格也不会被清除。'],
+      ['操作时机', '世界总决赛结束、进入当季休赛期并收到「×× 赛季结束」邮件后，在第一次点击「推进一周」开启转会期前操作。'],
+      ['导出后会发生什么？', '可手动勾选多人，导出时开启转会期并结算，日期不变。两种保护都只防自然退役，年龄衰退、入伍、合同到期和特殊离队仍按游戏规则处理。选手留队可能影响后续名额、电脑战队补人和转会。'],
+      ['自动保护', '选手本身不会自然退役、已开启长期保护或在当季复出时，这个开关会自动勾选并锁定，不会触发转会期结算。'],
+      ['调整年龄', '想避免选手本赛季自然退役，也可在转会期开启前将年龄调至 26 岁或以下。'],
+      ['本次手动选择', () => {
+        const names = [...(g?.seasonProtection || [])].map(id => S.name(g.state, id));
+        return names.length ? '已选 ' + names.length + ' 人 · ' + names.join('、') : '暂无手动勾选的选手。';
+      }]
+    );
+  }
+  function protections(parent, g, pl, list, changed) {
+    const body = group(parent, 'mx retirement-controls');
+    const p = pl && g.state.players[pl.id];
+    const exempt = Retirement.isExempt(p);
+    const permanent = toggle(body, '免自然退役', on => {
+      Retirement.setPermanent(g, p.id, on);
+      changed();
+    });
+    const status = note('');
+    group(body, 'sq-explain').append(status, permanentGuide());
+    const once = toggle(body, '本赛季末免退役', on => {
+      Retirement.setOnce(g, p.id, on);
+      changed();
+    });
+    const timing = note('');
+    timing.setAttribute('role', 'status');
+    group(body, 'sq-explain').append(timing, seasonEndGuide(g));
+    watch(list, () => {
+      permanent.checked = exempt || p?.comeback === Retirement.shield;
+      const blocked = Retirement.permanentReason(p);
+      permanent.disabled = exempt || (!permanent.checked && !!blocked);
+      if (permanent.disabled) status.textContent = blocked;
+      else if (!permanent.checked) status.textContent = '开启后无需另选单赛季保护。';
+      else status.textContent = g.beforeProtect?.has(p.id) ? '关闭后恢复原有复出状态。'
+        : '关闭后记为 ' + (g.state.season - 1) + ' 赛季复出，保留优惠资格。';
+      const state = Retirement.onceStatus(g, p);
+      once.checked = state.checked;
+      once.disabled = state.disabled;
+      timing.textContent = exempt ? '本赛季末无需额外结算。' : state.message;
+      timing.classList.toggle('mx-warning', state.warning);
+    });
+  }
+  function stamina(parent, g, p, list, changed) {
     const info = el('p', 'ext-stamina');
     parent.append(info);
+    protections(parent, g, p, list, changed);
     if (!p) {
       info.textContent = '当前体力 / 上限　— / —';
       return;
@@ -798,6 +871,7 @@ const Extras = (() => {
     basic,
     advanced,
     stamina,
+    toggle,
     mastery,
     sponsorTerms,
     sponsorBrands,

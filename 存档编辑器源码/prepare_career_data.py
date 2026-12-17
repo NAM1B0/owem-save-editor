@@ -62,16 +62,25 @@ def relationships(directory, world):
     def pair(a, b):
         return "|".join(sorted((a, b)))
     scores = {}
+    reunions = {}
     for a, b, count, *national in bonds["mates"]:
-        entry = scores.setdefault(pair(ids[a], ids[b]), [0, 0])
+        key = pair(ids[a], ids[b])
+        entry = scores.setdefault(key, [0, 0])
         entry[0] = max(entry[0], 40 if count >= 6 else 20 if count >= 3 else 0)
         if any(national):
             entry[1] = 10
+        # Coaching affects the relationship score but cannot qualify a pair
+        # for a reunion. Keep the actual teammate criteria separately.
+        events = [kind for kind, applies in (("duo", entry[0] >= 40), ("mate", entry[0] >= 20),
+                                            ("flag", entry[1])) if applies]
+        if events:
+            reunions[key] = events
     for a, b, count in bonds["coached"]:
         entry = scores.setdefault(pair(ids[a], ids[b]), [0, 0])
         entry[0] = max(entry[0], 25 if count >= 3 else 15 if count else 0)
-    # Only the numeric baselines and team/season overlaps are needed offline.
     return {
+        "reunions": reunions,
+        "former": bonds["former"],
         "history": {key: min(45, v + n) for key, (v, n) in scores.items() if v or n},
         "blocked": [pair(a, b) for a, b in bonds["blocked"]],
         "person": {p["id"]: p["owl"]["person"] for p in world["owl"]},
@@ -80,12 +89,29 @@ def relationships(directory, world):
     }
 
 
+def country_groups(world):
+    # The three-country achievement counts distinct in-game labels. Unlike the
+    # import quota, it ignores missing countries and never infers from a team.
+    aliases = {"cn": "china", "tw": "taiwan", "hk": "hong kong", "mo": "macau",
+               "kr": "south korea", "korea": "south korea", "jp": "japan",
+               "au": "australia", "us": "united states", "usa": "united states", "th": "thailand"}
+    # Corrections in the v0.14.71 roster update applied after the base data loads.
+    overrides = {"rs-1i1ein7": "china", "rs-1i95ryq": "china"}
+    groups = {}
+    for p in world["players"] + world.get("owl", []):
+        country = (p.get("country") or overrides.get(p["id"], "")).strip().casefold()
+        if country:
+            groups[p["id"]] = aliases.get(country, country)
+    return groups
+
+
 def lookup_data(world):
     teams = {t["id"]:t["region"] for t in world["teams"]}
     return {
         "staff": {p["id"]:{k:p[k] for k in ("handle","rating","salary","off") if k in p}
                   for p in world["staff"] if p.get("role") in ("coach","analyst")},
         "regions": {p["id"]:teams.get(p.get("team")) or p.get("region") for p in world["players"]+world["owl"]},
+        "countries": country_groups(world),
         "service": [p["id"] for p in world["players"] if p.get("country") in ("kr", "Korea", "South Korea")
                     and p["id"] != "lp-112342" and not p.get("off")],
         "open": [p["id"] for p in world["players"] if p.get("openSigning")],

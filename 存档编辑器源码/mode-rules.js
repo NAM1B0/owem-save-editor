@@ -7,6 +7,11 @@ const ModeRules = (() => {
     if (!Number.isInteger(n) || n < lo || n > hi) throw Error(label + '须为 ' + lo + '–' + hi + ' 的整数。');
     return n;
   }
+  const promiseChoices = [['starter', '首发'], ['rotation', '轮换'], ['', '不承诺']];
+  function checkPromise(value) {
+    if (!promiseChoices.some(([key]) => (key || null) === value)) throw Error('角色承诺无效。');
+    return value;
+  }
   const goals = {
     promote: '取得 OWCS 正赛席位',
     playoffs: '进入赛段季后赛',
@@ -104,7 +109,8 @@ const ModeRules = (() => {
       for (const key of ['teamId', 'tenure', 'noTalk']) p[key] = JSON.parse(g.doc.raw(pp(id, key)) ?? 'null');
       const contract = JSON.parse(g.doc.original(pp(id, 'contract')) ?? 'null');
       p.contract = contract;
-      for (const key of ['salary', 'until', 'promise', 'bet', 'listed', 'raised']) {
+      const fields = new Set(['salary', 'until', 'promise', 'bet', 'listed', 'raised', ...Object.keys(contract || {})]);
+      for (const key of fields) {
         const path = pp(id, 'contract', key);
         if (!g.doc.edits.has(JSON.stringify(path))) continue;
         const raw = g.doc.raw(path);
@@ -182,7 +188,7 @@ const ModeRules = (() => {
   function changePlayer(g, id, field, value) {
     const p = own(g.state, id);
     if (!p || p.teamId !== g.teamId || !p.contract) throw Error('请先选择已签约选手。');
-    if (field === 'promise' && ![null,'rotation','starter'].includes(value)) throw Error('角色承诺无效。');
+    if (field === 'promise') checkPromise(value);
     if (field === 'salary') integer(value, 0, 9999, '年薪');
     if (field === 'until') {
       integer(value, g.state.season, 9999, '到期赛季');
@@ -572,7 +578,7 @@ const ModeRules = (() => {
         checkCareer(g.state, JSON.parse(raw), JSON.parse(g.doc.original(path) || 'null')?.current);
       if (path[1] === 'run') checkRun(JSON.parse(raw), JSON.parse(g.doc.original(path)));
       if (path[1] === 'players' && path[3] === 'contract') {
-        if (path[4] === 'promise' && ![null,'rotation','starter'].includes(JSON.parse(raw))) throw Error('角色承诺无效。');
+        if (path[4] === 'promise') checkPromise(JSON.parse(raw));
         if (path[4] === 'salary') integer(JSON.parse(raw), 0, 9999, '年薪');
         if (path[4] === 'until') integer(JSON.parse(raw), g.state.season, 9999, '到期赛季');
         if (path[4] === 'raised' && raw !== undefined) {
@@ -591,6 +597,8 @@ const ModeRules = (() => {
     }
   }
   return {
+    promiseChoices,
+    checkPromise,
     goals,
     canDefend,
     clauses,

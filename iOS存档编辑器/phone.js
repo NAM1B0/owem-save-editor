@@ -28,6 +28,8 @@ window.OWMobile = (() => {
     return {
       edits: [...game.doc.edits.values()].filter(e => !e.order).map(e => [e.path, e.raw ?? null]),
       heroPlans: [...game.heroPlans],
+      seasonProtection: [...(game.seasonProtection || [])], pausedProtection: [...(game.pausedProtection || [])],
+      beforeProtect: [...(game.beforeProtect || [])], revivalChoices: [...(game.revivalChoices || [])],
       manual: [...game.manualPotential], cancelled: [...game.cancelledBuilds],
       maps: [...game.mapTouched], conflicts: [...game.potentialConflicts],
       selected, anchors:game.perkAnchors||{}, beforeEarly:[...(game.beforeEarly || [])]
@@ -63,6 +65,10 @@ window.OWMobile = (() => {
       next.beforeEarly=new Map(draft.beforeEarly || []);
       ModeRules.refresh(next);
       Season.restore(next);
+      next.seasonProtection = new Set(draft.seasonProtection || []);
+      next.beforeProtect = new Map(draft.beforeProtect || []);
+      next.pausedProtection = new Set(draft.pausedProtection || []);
+      next.revivalChoices = new Map(draft.revivalChoices || []);
       for (const [playerId, plan] of draft.heroPlans || []) {
         const pl = next.roster.find(p => p.id === playerId);
         if (!pl) continue;
@@ -310,7 +316,7 @@ window.OWMobile = (() => {
     upd();watches.push(upd);life.append(floor);
     field(life,{id:'fatigue',label:'疲劳',path:pp(pl.id,'fatigue'),max:100});
     field(life,{id:'age',label:'年龄（岁）',path:pp(pl.id,'age'),min:1,max:120});
-    Extras.stamina(life,game,pl,watches);
+    Extras.stamina(life,game,pl,watches,changed);
     help(life,'查看年龄与体力上限的关系',['年龄','疲劳基线','体力上限'],['≤25',26,27,28,29,30,31,'≥32'].map((x,i)=>[x,i*5,100-i*5]),'体力 = 100 - 疲劳；对于“老”选手，体力上限会随年龄增大而降低，只修改疲劳值不能提高上限。');
   }
   function heroes() {
@@ -368,7 +374,7 @@ window.OWMobile = (() => {
     if(!game)throw Error('请先导入存档。');
     if(game.potentialConflicts.size)throw Error('请先将所改选手的加权能力调到 '+maxAbility+' 以内。');
     ModeRules.validate(game);
-    const json = game.doc.serialize();
+    const json = Retirement.exportJSON(game);
     R.validateRecord(JSON.parse(json));
     return {code:json === game.doc.text ? originalCode : ArchiveCodec.pack(json),...brief()};
   }

@@ -15,11 +15,11 @@
 
 - macOS 安装 Xcode 后运行 `python3 build_ios.py`，脚本调用 `xcrun --sdk iphoneos` 和系统 codesign。
 - Windows 构建可传入 `--sdk`、`--zig`、`--ld64`、`--rcodesign` 的实际路径。此次使用 Zig 0.13.0 提供的 Clang 18.1.6、LLD 18.1.8、iPhoneOS 设备 SDK 和 apple-codesign 0.29.0，只链接公开系统框架。
-- 默认产物是上级目录中的 `守望电竞经理_存档编辑器_iOS_1.0.8.ipa`。可用 `--out` 指定测试包名称，用 `python verify_ipa.py <IPA路径>` 核对设备架构、最低系统版本、代码页和资源哈希。个人证书和设备描述文件由侧载工具在安装时提供。
+- 默认产物是上级目录中的 `守望电竞经理_存档编辑器_iOS_1.0.9.ipa`。可用 `--out` 指定测试包名称，用 `python verify_ipa.py <IPA路径>` 核对设备架构、最低系统版本、代码页和资源哈希。个人证书和设备描述文件由侧载工具在安装时提供。
 
-## 1.0.8 验证情况
+## 1.0.9 验证情况
 
-构建 25 已通过 IPA 校验，内置页面已在 WebKit 测试。此版本尚未在 iPhone 真机试装。
+构建 26 已通过 IPA 校验。已在 WebKit 测试历史队友显示、直接签约、自定义合同、草稿恢复和导出重读。此版本尚未在 iPhone 真机试装。
 
 ## 存档码显示
 

@@ -47,8 +47,10 @@ const SquadUI = (() => {
     ]
   };
   function guide(key) {
+    return guideButton(...help[key]);
+  }
+  function guideButton(title, ...parts) {
     const {el,button} = ModeUI.controls;
-    const [title,...parts] = help[key];
     const open = button('?', () => {
       const d = el('dialog','mx-confirm sq-help'), head = el('div','sq-title');
       d.setAttribute('aria-label',title);
@@ -56,7 +58,7 @@ const SquadUI = (() => {
       head.append(el('h3','',title),close);
       d.append(head);
       for (const [name,text,cols,lines] of parts) {
-        d.append(el('h4','',name),el('p','mx-note',text));
+        d.append(el('h4','',name),el('p','mx-note',typeof text === 'function' ? text() : text));
         if (cols) {
           const table = el('table');
           for (const [i,cells] of [cols,...lines].entries()) {
@@ -100,12 +102,15 @@ const SquadUI = (() => {
     select.disabled = !id;
     select.onchange = () => choose(select.value);
     bar.append(label,select);
+    const empty = !g ? '导入或新建存档后，可查看本队选手以往的同队和国家队经历。'
+      : players.length < 2 ? '本队至少需要两名选手才能匹配历史队友。'
+      : '未查到当前选手与其他在队选手曾在同一战队或国家队效力的记录。';
+    teammateNote(ties, g?.state, id, players.map(p => p.id), g?.state.run?.carried, empty);
     if (!id) {
-      for (const parent of [ties,years]) group(parent,'mx').append(note(g ? '当前俱乐部还没有签约选手。' : '导入或新建存档后显示签约选手。'));
+      group(years,'mx').append(note(g ? '当前俱乐部还没有签约选手。' : '导入或新建存档后显示签约选手。'));
       return;
     }
     const relations = group(ties,'fields sq-fields'), tenures = group(years,'fields sq-fields');
-    if (players.length === 1) group(ties,'mx').append(note('本队还没有其他签约选手。'));
     for (const pl of players) {
       const other = pl.id;
       field(tenures,{id:'tenure-'+other,label:pl.name+' · 周',aria:pl.name+'队龄',max:9999,
@@ -329,5 +334,18 @@ const SquadUI = (() => {
     past.append(note('成功加成范围 0 至 999，失败加成范围 −999 至 0。当前已用项的加成修改后直接生效，其余数值为预设。点击「写入」会替换本季唯一记录，游戏按正值判断成功，0 视为未打动。'));
     return draw;
   }
-  return {basic,earlySwitch,renewal,guide};
+  function teammateNote(parent,s,id,others,carried = s?.run?.carried,empty = '') {
+    const matches = id ? Squad.teammates(id,others,carried) : [];
+    if (!matches.length && !empty) return;
+    const {el,group,note} = ModeUI.controls;
+    const block = group(parent,'mx sq-history');
+    block.append(el('strong','','历史队友'));
+    for (const m of matches) {
+      const who = Season.name(s,m.id) + (m.carried ? '（老部下）' : '');
+      const how = m.flag ? (m.club ? '曾同队、同属国家队' : '曾同属国家队') : '曾同队';
+      block.append(el('div','',who + ' · ' + how));
+    }
+    block.append(note(matches.length ? '历史关系不保证触发剧情。' : empty));
+  }
+  return {basic,earlySwitch,renewal,guide,guideButton,teammateNote};
 })();

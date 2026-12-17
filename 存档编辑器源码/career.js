@@ -105,6 +105,13 @@ const CareerSetup = (() => {
     return Math.max(0, Math.min(maxContractSalary, salary));
   }
 
+  function starters(players, ids) {
+    const byRole = role => [...new Set(ids)].filter(id => players[id]?.role === role);
+    const tank = byRole('tank'), dps = byRole('dps'), support = byRole('support');
+    return tank.length && dps.length >= 2 && support.length >= 2
+      ? [tank[0], ...dps.slice(0, 2), ...support.slice(0, 2)] : [];
+  }
+
   function create(settings, roster, seed = randomSeed()) {
     const {region, name, short, emblem, shape, color, difficulty = 'normal', capacity = minRoster} = settings;
     if (!name || !short || !Object.hasOwn(regions, region) || !Object.hasOwn(emblems, emblem) ||
@@ -132,7 +139,6 @@ const CareerSetup = (() => {
     }
 
     if (capacity > minRoster) state.club.slots = capacity - minRoster;
-    const byRole = {tank: [], dps: [], support: []};
     for (const [id, selection] of roster) {
       const player = state.players[id];
       if (lastDeal(player, id)) throw Error('该选手不可预签。');
@@ -145,14 +151,13 @@ const CareerSetup = (() => {
         throw Error('合同年限须为 1–99 年的整数。');
       }
       player.teamId = state.club.teamId;
-      player.contract = {salary, until: state.season + years - 1, promise: null};
+      const promise = ModeRules.checkPromise(selection?.promise ?? null);
+      player.contract = {salary, until: state.season + years - 1, promise};
       if (selection?.bet) player.contract.bet = ModeRules.betTerms(state.date);
       player.tenure = 0;
-      byRole[player.role].push(id);
     }
-    if (byRole.tank.length && byRole.dps.length >= 2 && byRole.support.length >= 2) {
-      state.club.lineup = [byRole.tank[0], ...byRole.dps.slice(0, 2), ...byRole.support.slice(0, 2)];
-    }
+    const lineup = starters(state.players, [...roster.keys()]);
+    if (lineup.length) state.club.lineup = lineup;
     const record = {summary, state};
     return settings.config ? ModeRules.initialize(record, settings.config, [...roster.keys()]) : record;
   }
@@ -202,9 +207,9 @@ const CareerSetup = (() => {
     }
     const betAll = $('career-bet-all'), regularAll = $('career-regular-all');
     const contractError = $('career-contract-error');
-    function changeContracts(ids, bet) {
+    function changeContracts(bet, ids = [...picked.keys()]) {
       const players = ids
-        .filter(id => picked.has(id) && !!picked.get(id).bet !== bet)
+        .filter(id => picked.get(id).bet !== bet)
         .map(id => ({id, name: PLAYER_HANDLES[id], salary: selectedSalary(id)}));
       if (!players.length) return;
       if (players.some(p => !Number.isInteger(p.salary))) {
@@ -224,28 +229,33 @@ const CareerSetup = (() => {
         mode.salaryChanged();
       }, true);
     }
-    betAll.onclick = () => changeContracts([...picked.keys()], true);
-    regularAll.onclick = () => changeContracts([...picked.keys()], false);
+    betAll.onclick = () => changeContracts(true);
+    regularAll.onclick = () => changeContracts(false);
 
-    function contractInput(name, caption, key, current, min, max, apply) {
-      const label = node('label', caption), input = document.createElement('input');
+    function contractField(name, caption, key, control) {
+      const label = node('label', caption);
+      control.dataset.field = key;
+      control.setAttribute('aria-label', name + caption);
+      label.append(control);
+      return label;
+    }
+    function contractNumber(name, caption, key, current, min, max, apply) {
+      const input = document.createElement('input');
       Object.assign(input, {type: 'number', min, max, step: 1, inputMode: 'numeric', required: true});
-      input.dataset.field = key;
       input.value = Number.isFinite(current) ? String(current) : '';
-      input.setAttribute('aria-label', name + caption);
       input.oninput = () => {
         const value = input.valueAsNumber;
         const limited = Math.max(min, Math.min(max, Math.trunc(value)));
         if (Number.isFinite(limited) && limited !== value) input.value = String(limited);
         apply(limited);
       };
-      label.append(input);
-      return label;
+      return contractField(name, caption, key, input);
     }
     function renderPicked() {
       const out = $('career-picked');
       out.replaceChildren();
       updateRosterCount();
+      showEffects(mode.config);
       contractError.textContent = '';
       const count = [...picked.values()].filter(c => c.bet).length;
       betAll.disabled = count === picked.size;
@@ -254,15 +264,20 @@ const CareerSetup = (() => {
       for (const [id, contract] of picked) {
         const row = node('div', ''), name = PLAYER_HANDLES[id];
         row.className = 'career-player selected-player';
-        const salaryLabel = contractInput(name, '年薪（万）', 'salary', selectedSalary(id), 0, maxContractSalary, value => {
-          contract.salary = value;
+        const salary = contractNumber(name, '年薪（万）', 'salary', selectedSalary(id), 0, maxContractSalary, n => {
+          contract.salary = n;
           contractError.textContent = '';
           mode.salaryChanged();
         });
-        const yearsLabel = contractInput(name, '合同年限', 'years', contract.years, 1, maxContractYears, value => {
-          contract.years = value;
+        const years = contractNumber(name, '合同年限', 'years', contract.years, 1, maxContractYears, n => {
+          contract.years = n;
         });
-        const toggle = button(contract.bet ? '转为常规合同' : '转为对赌合同', () => changeContracts([id], !contract.bet));
+        const role = document.createElement('select');
+        for (const [key, text] of ModeRules.promiseChoices) role.add(new Option(text, key));
+        role.value = contract.promise ?? '';
+        role.onchange = () => { contract.promise = role.value || null; };
+        const promise = contractField(name, '角色承诺', 'promise', role);
+        const toggle = button(contract.bet ? '转为常规合同' : '转为对赌合同', () => changeContracts(!contract.bet, [id]));
         toggle.classList.add('career-switch');
         toggle.setAttribute('aria-label', '将 ' + name + ' ' + toggle.textContent);
         const remove = button('移除', () => {
@@ -276,9 +291,76 @@ const CareerSetup = (() => {
         const playerLabel = node('strong', name);
         playerLabel.append(node('small', contract.bet ? '对赌合同' : '常规合同'));
         row.dataset.contract = contract.bet ? 'bet' : 'regular';
-        row.append(playerLabel, salaryLabel, yearsLabel, toggle, remove);
+        row.append(playerLabel, salary, years, promise, toggle, remove);
         out.append(row);
       }
+    }
+
+    function showEffects(config) {
+      const out = $('career-effects'), legacy = config.mode === 'legacy';
+      const old = legacy && config.run.carried;
+      const names = ids => ids.map(id => PLAYER_HANDLES[id] + (old === id ? '（老部下）' : '')).join('、');
+      const ids = [...new Set([...picked.keys(), ...(old ? [old] : [])])];
+      const foreigners = ids.filter(id => $('career-region').value === 'cn' && !isDomestic(id));
+      const regular = ids.filter(id => old === id || !picked.get(id)?.bet);
+      const hint = text => out.append(ModeUI.controls.note(text));
+      out.replaceChildren();
+      if (legacy) {
+        if (old) hint('老部下 ' + PLAYER_HANDLES[old] + ' 以常规合同加入，不参与预签名单的批量转换。');
+        if (config.run.challenges.includes('local') && foreigners.length)
+          hint('本土班底 · 已有外援 ' + names(foreigners) + ' 可留队和续约，开局后不能再新签外援。');
+      } else if (config.clause === 'local' && foreigners.length) {
+        hint('本土阵容 · 外援 ' + names(foreigners) + ' 可以预签。只要有外援上场，游戏复查本赛季出场记录时条款就会失效。');
+      } else if (config.clause === 'bet' && ids.length) {
+        hint('对赌阵容 · ' + (regular.length ? '常规合同选手 ' + names(regular) + ' 上场一小局就会使条款失效。' : '预签选手均为对赌合同。'));
+      } else if (config.clause === 'nobuy') {
+        hint('不事买断 · 预签有原战队的选手也不会使条款失效。开局后成功买断才会使条款失效。');
+      }
+    }
+
+    function candidate(p, name, team, region, pick) {
+      const {el, note, button: action} = ModeUI.controls;
+      const d = el('dialog','mx-confirm sq-help career-profile');
+      const title = el('div','sq-title'), cn = $('career-region').value === 'cn';
+      const close = action('关闭',() => d.close());
+      close.autofocus = true;
+      title.append(el('h3','',name), action(pick.textContent, () => { d.close(); pick.click(); }, pick.disabled), close);
+      d.setAttribute('aria-label',name + ' 预签详情');
+      d.append(title, note([EditorModel.roles[p.role], regions[region], team, p.id].filter(Boolean).join(' · ')),
+        note([p.age + ' 岁', '潜力 ' + p.potential, cn ? (isDomestic(p.id) ? '非外援' : '外援') : '本赛区不限外援',
+          p.callUp ? p.callUp + ' 年入伍' : '暂无入伍安排'].join(' · ')));
+      const attrs = el('div','career-attrs');
+      for (const [key, label] of EditorModel.attrs) attrs.append(el('span','',label + ' ' + p.attributes[key]));
+      d.append(attrs);
+
+      SquadUI.teammateNote(d,marketState(),p.id,[...picked.keys(),carried()],carried());
+
+      const table = el('table'), head = el('tr');
+      for (const text of ['英雄优先级','熟练度','训练上限']) head.append(el('th','',text));
+      table.append(head);
+      const limit = Number((ability(p) + 8).toFixed(2));
+      // Preserve the original save order when mastery is tied.
+      const pool = Object.entries(p.heroes).sort((a,b) => b[1] - a[1]).slice(0, HeroRules.count);
+      pool.forEach(([hero, mastery], i) => {
+        const tr = el('tr');
+        for (const v of [(i + 1) + ' · ' + (HERO_CATALOG[hero]?.name || hero), mastery, limit]) tr.append(el('td','',String(v)));
+        table.append(tr);
+      });
+      d.append(el('h4','','优先英雄'), table, note('普通训练上限按未取整的基础能力加 8 计算。'));
+      document.body.append(d);
+      d.onclose = () => d.remove();
+      d.showModal();
+    }
+
+    const marketRegion = $('career-market-region'), marketTeam = $('career-team');
+    function updateTeams() {
+      const previous = marketTeam.value, teams = new Map();
+      for (const {p, team, region} of records) {
+        if (p.teamId && (!marketRegion.value || region === marketRegion.value)) teams.set(p.teamId, team);
+      }
+      marketTeam.replaceChildren(new Option('全部战队',''),new Option('自由选手','free'));
+      for (const [id, name] of [...teams].sort((a,b) => collator.compare(a[1], b[1]))) marketTeam.add(new Option(name, id));
+      if (previous === 'free' || teams.has(previous)) marketTeam.value = previous;
     }
 
     function renderMarket() {
@@ -288,16 +370,20 @@ const CareerSetup = (() => {
           const name = PLAYER_HANDLES[p.id];
           const team = teams[p.teamId]?.name || '自由选手';
           const score = ability(p);
-          return {p, name, team, score, search: [name, p.id, team, teams[p.teamId]?.short || '', teamShort(teams[p.teamId])].join(' ').toLowerCase()};
+          const region = teams[p.teamId]?.region || opening().info.regions[p.id];
+          return {p, name, team, region, score, search: [name, p.id, team, teams[p.teamId]?.short || '', teamShort(teams[p.teamId])].join(' ').toLowerCase()};
         }).sort((a, b) => b.score - a.score || collator.compare(a.name, b.name));
+        updateTeams();
       }
       const query = $('career-search').value.trim().toLowerCase(), role = $('career-role').value;
-      const hits = records.filter(r => (!role || r.p.role === role) && r.search.includes(query));
+      const hits = records.filter(r => (!role || r.p.role === role) && r.search.includes(query)
+        && (!marketRegion.value || r.region === marketRegion.value)
+        && (!marketTeam.value || (r.p.teamId || 'free') === marketTeam.value));
       const pages = Math.max(1, Math.ceil(hits.length / pageSize));
       page = Math.min(Math.max(0, page), pages - 1);
       const results = $('career-results');
       results.replaceChildren();
-      for (const {p, name, team, score} of hits.slice(page * pageSize, (page + 1) * pageSize)) {
+      for (const {p, name, team, region, score} of hits.slice(page * pageSize, (page + 1) * pageSize)) {
         const row = node('div', ''), label = node('div', '');
         row.className = 'career-player';
         label.append(node('strong', name), node('small', EditorModel.roles[p.role] + ' · ' + team));
@@ -311,14 +397,16 @@ const CareerSetup = (() => {
             rosterCapacity.scrollIntoView({block: 'center'});
             return;
           }
-          picked.set(p.id, {salary: null, years: defaultContractYears});
+          picked.set(p.id, {salary: null, years: defaultContractYears, promise: null, bet: false});
           renderPicked();
           renderMarket();
           mode.rosterChanged();
         });
         pick.disabled = isCarry || picked.has(p.id);
         pick.setAttribute('aria-label', (isCarry ? '老部下 ' : picked.has(p.id) ? '已预签 ' : '预签 ') + name);
-        row.append(label, node('span', '能力 ' + Math.round(score)), pick);
+        const detail = button('详情', () => candidate(p, name, team, region, pick));
+        detail.setAttribute('aria-label', '查看 ' + name + ' 的详情');
+        row.append(label, node('span', '能力 ' + Math.round(score)), pick, detail);
         results.append(row);
       }
       if (!hits.length) results.append(node('p', '没有匹配的选手。'));
@@ -327,7 +415,10 @@ const CareerSetup = (() => {
       $('career-next').disabled = page + 1 === pages;
     }
 
-    for (const [id, label] of Object.entries(regions)) $('career-region').add(new Option(label, id));
+    for (const [id, label] of Object.entries(regions)) {
+      $('career-region').add(new Option(label, id));
+      marketRegion.add(new Option(label, id));
+    }
     for (let size = minRoster; size <= maxRoster; size++) {
       rosterCapacity.add(new Option(size + ' 人', String(size)));
     }
@@ -376,6 +467,7 @@ const CareerSetup = (() => {
       getSeed: () => seed,
       getSigned: () => [...picked.keys()],
       getSalary: selectedSalary,
+      showEffects,
       onRoster() {
         renderPicked();
         renderMarket();
@@ -392,7 +484,11 @@ const CareerSetup = (() => {
       renderMarket();
     };
     setup.ontoggle = () => { if (setup.open) { mode.draw(); renderPicked(); renderMarket(); } };
-    for (const field of ['search','role']) $('career-' + field).oninput = () => { page = 0; renderMarket(); };
+    for (const field of ['search','role','team','market-region']) $('career-' + field).oninput = () => {
+      if (field === 'market-region') updateTeams();
+      page = 0;
+      renderMarket();
+    };
     $('career-prev').onclick = () => { page--; renderMarket(); };
     $('career-next').onclick = () => { page++; renderMarket(); };
     $('career-cancel').onclick = () => replace.close();
@@ -410,7 +506,7 @@ const CareerSetup = (() => {
         settings.difficulty = form.elements.namedItem('difficulty').value;
         settings.capacity = capacity;
         settings.config = mode.config;
-        const roster = new Map(Array.from(picked, ([id, {years, bet}]) => [id, {salary: selectedSalary(id), years, bet}]));
+        const roster = new Map(Array.from(picked, ([id, contract]) => [id, {...contract, salary: selectedSalary(id)}]));
         loadCareer(create(settings, roster, seed));
         seed = randomSeed();
         $('career-status').textContent = '';
@@ -439,6 +535,10 @@ const CareerSetup = (() => {
     return ({'A()':'AST','C()':'CEL','O()':'OZE','ZG()':'ZG'})[t?.short] || t?.short || '';
   }
   return {mount, create, teamShort, presets, emblems, shapes, regions, info:()=>opening().info, funding, ability, gameHash, overseasMultiplier, isDomestic, lastDeal,
-    contractPriorities, relations: () => opening().relations};
+    contractPriorities, openingSalary, starters, relations: () => opening().relations,
+    isFirstWeek(s) {
+      const initial = opening().base.state;
+      return s.week === 1 && s.phase === initial.phase && s.date === initial.date && s.season === initial.season;
+    }};
 })();
 

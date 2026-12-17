@@ -13,16 +13,26 @@ const Season = (() => {
     const [, group, id, k] = path;
     if (path[0] !== 'state') return;
     let parent, key;
-    if (group === 'players' && ['callUp', 'served', 'out', 'edge'].includes(k)) {
+    if (group === 'players' && (['callUp', 'served', 'out', 'edge', 'retired', 'comeback'].includes(k) ||
+        (path.length === 4 && (k === 'contract' || k === 'teamId') && v === null))) {
       parent = g.state.players[id];
       key = k;
-    } else if (group === 'club' && ['lineup', 'slots'].includes(id)) {
+    } else if (group === 'players' && ['starts', 'morale'].includes(k)) {
+      parent = g.state.players[id];
+      key = k;
+    } else if (['negotiations', 'counters', 'achievements'].includes(group) && path.length === 3) {
+      parent = g.state[group] ??= {};
+      key = id;
+    } else if (['history', 'flags', 'inbox'].includes(group) && path.length === 2) {
+      parent = g.state;
+      key = group;
+    } else if (group === 'club' && ['lineup', 'slots', 'cash', 'xp'].includes(id)) {
       parent = g.state.club;
       key = id;
     } else if (
       group === 'teams' &&
       id === g.teamId &&
-      ['tactic', 'short', 'name', 'emblem', 'crestShape', 'color'].includes(k)
+      ['tactic', 'short', 'name', 'emblem', 'crestShape', 'color', 'cohesion'].includes(k)
     ) {
       parent = g.team;
       key = k;
@@ -33,8 +43,8 @@ const Season = (() => {
       else parent[key] = v;
     }
   }
-  function restore(g) {
-    for (const { path, raw, order } of g.doc.edits.values())
+  function restore(g, edits = g.doc.edits.values()) {
+    for (const { path, raw, order } of edits)
       if (!order) mirror(g, path, raw === undefined ? undefined : JSON.parse(raw));
   }
   const occupied = (g) => g.roster.filter((p) => !g.state.players[p.id].contract?.temp).length;
@@ -206,20 +216,17 @@ const Season = (() => {
       !(s.phase === 'offseason' && +s.date.slice(0, 4) === s.season && s.market?.opened === s.season)
     )
       requirements.push('合同到期，等待年末转会期');
-    if (
-      Object.values(s.players).some(
-        (v) => v.id !== p.id && (v.teamId === 'club' || v.service?.club === 'club') && person(v.id) === who
-      ) ||
-      s.staff?.[who]?.teamId === 'club'
-    )
-      requirements.push('本人已在队中或教练组');
+    const duplicate = Object.values(s.players).some(
+      v => v.id !== p.id && (v.teamId === g.teamId || v.service?.club === g.teamId) && person(v.id) === who
+    ) || s.staff?.[who]?.teamId === g.teamId;
+    if (duplicate) requirements.push('本人已在队中或教练组');
     if (p.noTalk > s.week) requirements.push('对赌禁谈至第 ' + p.noTalk + ' 周');
     if (p.debut > s.season) requirements.push('新秀，' + p.debut + ' 赛季开放');
     if (rep(g) < threshold) requirements.push('需要声望 ' + threshold);
     if (roster.length >= capacity(g)) requirements.push('名单已满');
     if (foreign && s.run?.challenges?.includes('local')) requirements.push('本土班底限制外援');
     if (foreign && imports >= 5) requirements.push('外援已满（含超额 5 人）');
-    const talk = s.negotiations?.[p.id];
+    const talk = read(g, ['state','negotiations',p.id]);
     if (talk?.status === 'refused' && !talk.kind) requirements.push('本周引援谈判已拒绝');
     const mult = CareerSetup.overseasMultiplier(p, rating, region, s.seed);
     const domestic = normal(rating, comeback ? 100 : rep(g)) * (1 - (s.run?.perks?.scout || 0) * 0.05);
@@ -239,8 +246,16 @@ const Season = (() => {
             (1 + 0.25 * (s.goals?.difficulty || 0))
         )
       : 0;
+    // v0.14.71 charges each extra import at its rank times the rounded
+    // domestic ask, before any overseas price multiplier.
+    const extraRank = imports + 1 - 2;
+    const extraImportFee = foreign && extraRank > 0 ? Math.max(1, Math.round(domestic) * extraRank) : 0;
     return {
       requirements,
+      duplicate,
+      age,
+      extraImportFee,
+      comeback,
       fee,
       imports,
       foreign,

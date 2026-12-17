@@ -156,20 +156,12 @@ const ModeUI = (() => {
       return false;
     }
   }
-  function careerFields(parent, d, commit, state = null) {
-    const c = d.current;
-    const stars = number(parent, '累计队徽星', d.stars, 0, 99, (n) => {
-      d.stars = n;
-      title.textContent = R.title(n);
-      return commit();
-    });
-    stars.placeholder = '0–99';
-    const title = value(parent, '经理称号', R.title(d.stars));
+  function seasonGoal(parent, c, state, commit) {
     const defend = R.canDefend(state);
     const choices = Object.entries(R.goals).filter(([key]) => key !== 'defend' || defend);
     const main = select(parent, '赛季主要目标', choices, c.main, (v) => {
       c.main = v;
-      if (commit() !== false) main.querySelector('option[hidden]')?.remove();
+      if (commit?.() !== false) main.querySelector('option[hidden]')?.remove();
     });
     // Keep a saved title defence visible without making it a new choice on incomplete histories.
     if (!defend && c.main === 'defend') {
@@ -178,6 +170,17 @@ const ModeUI = (() => {
       main.add(original);
       main.value = c.main;
     }
+  }
+  function careerFields(parent, d, commit, state) {
+    const c = d.current;
+    const stars = number(parent, '累计队徽星', d.stars, 0, 99, (n) => {
+      d.stars = n;
+      title.textContent = R.title(n);
+      return commit();
+    });
+    stars.placeholder = '0–99';
+    const title = value(parent, '经理称号', R.title(d.stars));
+    seasonGoal(parent, c, state, commit);
     select(
       parent,
       '赛季奖励难度',
@@ -324,70 +327,35 @@ const ModeUI = (() => {
     parent.append(preview);
     if (gated) parent.append(sign);
   }
-  function openingFive(parent, state, ids, five) {
-    const section = group(parent, 'mx-rotation');
-    section.setAttribute('role', 'group');
-    section.setAttribute('aria-label', '换血基准');
-    section.append(el('strong', '', '换血基准'));
-    const fields = group(section, 'mx-baselines');
-    const selects = [];
-    const sync = () => selects.forEach((pick, i) => { pick.value = five[i]; });
-    five.forEach((id, i) => {
-      const label = el('label', '', '基准选手 ' + (i + 1));
-      const pick = el('select');
-      pick.setAttribute('aria-label', '基准选手 ' + (i + 1));
-      for (const player of ids) {
-        const role = EditorModel.roles[state.players[player].role];
-        pick.add(new Option(R.nameOf(state, player) + ' · ' + role, player));
-      }
-      pick.value = id;
-      pick.onchange = () => {
-        // Swapping two occupied slots keeps all five distinct, even with exactly five signed.
-        const next = pick.value;
-        const other = five.indexOf(next);
-        if (other !== -1) five[other] = five[i];
-        five[i] = next;
-        sync();
-      };
-      selects.push(pick);
-      label.append(pick);
-      fields.append(label);
-    });
-  }
-  function setup(parent, { getState, getSeed, getSigned, getSalary, onRoster }) {
+  function setup(parent, { getState, getSeed, getSigned, getSalary, onRoster, showEffects }) {
     const config = {
       mode: 'career',
       stars: 0,
       level: 0,
       main: 'promote',
       clause: null,
-      five: null,
       run: { generation: 1, perks: {}, seasons: 0, carried: null, over: null, challenges: [], span: 5 }
     };
     const r = config.run;
     const board = group(parent, 'mx-setup');
     // Keep open sections during edits, but start collapsed when changing opening mode.
     const setupPanels = new Map();
-    let preview;
-    // Update only the two amounts while the salary field is being edited.
+    let payrollPreview;
     function salaryChanged() {
-      if (!preview) return;
+      if (!payrollPreview) return;
       const total = R.openingPayroll(getSigned(), getSalary);
-      preview.total.textContent = total === null ? '—' : total + ' 万';
-      preview.cap.textContent = total === null ? '—' : R.defaultCap(total) + ' 万';
+      payrollPreview.total.textContent = total === null ? '—' : total + ' 万';
+      payrollPreview.cap.textContent = total === null ? '—' : R.defaultCap(total) + ' 万';
     }
     function rosterChanged() {
-      const rotating = config.clause === 'rotate';
-      if (rotating) {
-        config.five = R.openingBaseline(getSigned(), config.five);
-        if (!config.five) config.clause = null;
-      }
+      const cancelled = config.clause === 'rotate' && getSigned().length < 5;
+      if (cancelled) config.clause = null;
       if (config.mode === 'career') draw();
-      return config.mode === 'career' && rotating && !config.five;
+      return config.mode === 'career' && cancelled;
     }
     function draw() {
       drawKeep(board, () => {
-        preview = null;
+        payrollPreview = null;
         select(
           board,
           '游戏模式',
@@ -406,16 +374,12 @@ const ModeUI = (() => {
         const s = getState(),
           region = document.getElementById('career-region').value;
         const keys = R.candidates(getSeed(), s.season, region);
-        if (!keys.includes(config.clause)) {
-          config.clause = null;
-          config.five = null;
-        }
+        if (!keys.includes(config.clause)) config.clause = null;
+        showEffects(config);
         if (config.mode === 'career') {
           const card = foldingBox(board, 'setup-career', '经理生涯', '首个赛季', setupPanels);
-          const d = { stars: config.stars, current: config };
-          careerFields(card, d, () => {
-            config.stars = d.stars;
-          });
+          // These two choices also supply the opening board message.
+          seasonGoal(card, config, s);
           const ids = getSigned();
           const locked = keys.includes('rotate') && ids.length < 5;
           const clausePick = chooseClause(card, keys, config, (key) => {
@@ -424,29 +388,22 @@ const ModeUI = (() => {
               return;
             }
             config.clause = key || null;
-            config.five = key === 'rotate' ? R.openingBaseline(ids) : null;
             draw();
           }, locked);
           if (config.clause === 'payroll') {
             const amounts = group(card, 'mx-payroll');
             amounts.setAttribute('aria-live', 'polite');
             amounts.setAttribute('aria-atomic', 'true');
-            preview = {
+            payrollPreview = {
               total: value(amounts, '预签选手年薪总额', ''),
               cap: value(amounts, '薪资上限', '')
             };
             salaryChanged();
+            card.append(note('上限按预签总年薪的 110% 计算，最低 20 万。生成后可在模式专属修改中调整。'));
+          } else if (config.clause === 'rotate') {
+            const five = R.openingBaseline(ids);
+            if (five) card.append(note('换血基准取预签前五人（' + five.map(id => R.nameOf(s, id)).join('、') + '），生成后可在模式专属修改中调整。'));
           }
-          card.append(
-            note(
-              '此难度只影响本赛季奖励，难度越高奖励越高。' +
-                (config.clause === 'rotate'
-                  ? '请先预签至少五名选手作为换血基准。'
-                  : config.clause === 'payroll'
-                    ? '薪资上限按预签年薪总额的 110% 计算，如果没有进行选手预签，薪资上限最低就只有20万。'
-                    : '')
-            )
-          );
           if (locked) {
             const hint = note('阵容换血 · ', true);
             hint.id = 'career-rotate-hint';
@@ -454,7 +411,6 @@ const ModeUI = (() => {
             clausePick.setAttribute('aria-describedby', hint.id);
             card.append(hint);
           }
-          if (config.clause === 'rotate') openingFive(card, s, ids, config.five);
         } else {
           const grid = group(board),
             a = foldingBox(grid, 'setup-perks', '传承加成', '', setupPanels),
@@ -502,7 +458,7 @@ const ModeUI = (() => {
       ? '年薪减半并四舍五入。分成每人 20%，自 ' + date + ' 生效。'
       : '年薪翻倍，最高 9999 万，移除对赌分成与生效日期。';
     const kept = opening
-      ? '预签年限保持不变。'
+      ? '合同年限和角色承诺保持不变。'
       : '期限、承诺与挂牌信息保留，已是目标类型的合同不变。';
     const title = '将 ' + changes.length + ' 人转为' + (bet ? '对赌' : '常规') + '合同？';
     confirmAction(title, terms + kept + warning + '\n\n' + rows.join('\n'), '确认转换', () => apply(changes));
@@ -594,7 +550,7 @@ const ModeUI = (() => {
   function contractPromise(parent, g, pl, edit, departing) {
     const c = pl && g.state.players[pl.id].contract;
     const active = !!c && !c.temp;
-    const choices = active ? [['starter', '首发'], ['rotation', '轮换'], ['', '不承诺']] : [['', '—']];
+    const choices = active ? R.promiseChoices : [['', '—']];
     const role = select(parent, '当前角色承诺', choices, active ? c.promise : '', (v) => {
       if (!role.disabled && edit('promise', v || null)) refresh();
       else role.value = c?.promise || '';
@@ -839,6 +795,18 @@ const ModeUI = (() => {
             );
           }
           if (key === 'rotate') {
+            const current = s.club.lineup || [];
+            const ready = current.length === 5 && current.every(id => ids.includes(id))
+              && CareerSetup.starters(s.players, current).length === 5;
+            card.append(button('采用当前首发', () => {
+              five = current.slice();
+              if (active) {
+                c.five = five.slice();
+                commit(true);
+              } else draw();
+            }, !ready));
+            card.append(note(ready ? '采用已应用的默认首发。之后更换首发不会自动修改基准。'
+              : '当前首发不齐，请在「基础修改 → 默认首发与打法」应用 1 名重装、2 名输出和 2 名支援。'));
             const ratios = five.map(appearances),
               low = ratios.filter((n) => n * 2 < maps.length).length;
             value(card, '已让位 ' + Math.min(2, low) + ' / 2 人', maps.length + ' 小局');

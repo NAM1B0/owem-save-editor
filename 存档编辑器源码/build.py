@@ -83,12 +83,13 @@ def render_page(files=None):
     catalog_script = "const HERO_CATALOG=" + catalog.replace("<", "\\u003c") + ";"
     names = read("assets/player-handles.json").replace("<", "\\u003c")
     encoded = base64.b64encode((HERE / "assets/career-opening.json.gz").read_bytes()).decode("ascii")
+    retirement = read("assets/retirement.json").replace("<", "\\u003c")
     sponsors = json.dumps(json.loads(read("assets/sponsors.json")), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    career_data = f'const SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={names};\nconst CAREER_OPENING="{encoded}";'
+    career_data = f'const RETIREMENT_DATA={retirement};\nconst SPONSOR_BRANDS={sponsors};\nconst PLAYER_HANDLES={names};\nconst CAREER_OPENING="{encoded}";'
 
     stylesheet = fill(read("style.css"), "/*__CAREER_CSS__*/", "\n".join(read(name) for name in ("career.css", "mode.css", "hero.css", "extension.css")))
     library = "/*\n" + read("assets/pako.LICENSE") + "\n*/\n" + read("assets/pako.min.js")
-    modules = {name: read(name) for name in ("codec.js", "cloud.js", "model.js", "hero-rules.js", "career.js", "contracts.js", "contract-controls.js", "mode-rules.js", "squad.js", "squad-ui.js", "mode-ui.js", "hero-ui.js", "season.js", "sponsor.js", "extension.js", "market.js", "ui.js", "toy-container.js")}
+    modules = {name: read(name) for name in ("codec.js", "cloud.js", "model.js", "hero-rules.js", "career.js", "contracts.js", "contract-controls.js", "mode-rules.js", "squad.js", "squad-ui.js", "mode-ui.js", "hero-ui.js", "season.js", "signing.js", "recruitment.js", "sponsor.js", "retirement.js", "extension.js", "market.js", "ui.js", "toy-container.js")}
     if files is None:
         scripts = [library, catalog_script, career_data, *modules.values()]
         if any("</script" in code.lower() for code in scripts):

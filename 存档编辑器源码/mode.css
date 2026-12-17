@@ -170,29 +170,8 @@
 .mx-raise .mx-note:last-child {
   margin-bottom: 0;
 }
-.mx-rotation,
 .mx-payroll {
   border-top: 1px solid var(--mx-line);
-}
-.mx-rotation > strong {
-  display: block;
-  padding: 12px 0 10px;
-}
-.mx-baselines {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
-  gap: 10px;
-}
-.mx-baselines label {
-  min-width: 0;
-}
-.mx .mx-baselines select {
-  min-height: 42px;
-  font-size: 16px;
-  color: var(--mx-fg);
-  background: var(--mx-soft);
-  border-color: var(--mx-line);
-  text-overflow: ellipsis;
 }
 .mx-carry-fields {
   display: grid;
@@ -364,6 +343,16 @@ dialog.mx-confirm {
   box-sizing: border-box;
   overflow: auto;
 }
+dialog.market-contract { width:min(480px,94vw); padding:16px 18px; }
+.market-contract h3 { margin:0 0 8px; overflow-wrap:anywhere; }
+.market-contract .mx-note { margin:7px 0; font-size:.86rem; line-height:1.55; }
+.market-contract .mx-note:empty {display:none}
+.market-contract .mx-row input {text-align:right}
+.market-suggestion {display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.88rem; color:var(--mx-muted); margin:4px 0 10px}
+.market-suggestion .mx-button {font-size:.84rem; flex-shrink:0}
+.market-receipt {padding:3px 10px; border-radius:9px; background:var(--mx-soft)}
+.market-receipt .mx-row {min-height:34px}
+.market-contract .mx-actions {position:sticky; bottom:-16px; padding:10px 0; margin:6px 0 -10px; background:var(--mx-paper); border-top:1px solid var(--mx-line)}
 .mx-confirm::backdrop {
   background: #0c1b3099;
 }
@@ -451,6 +440,10 @@ dialog.mx-confirm {
 dialog.sq-help {width:min(590px,94vw);padding:0 18px 16px;color:var(--mx-fg)}
 .sq-title {position:sticky;top:0;background:var(--mx-paper);padding:12px 0;border-bottom:1px solid var(--mx-line)}
 .sq-help h4 {margin:15px 0 5px;color:var(--mx-accent);font-size:1rem}
+.sq-history {margin:12px 0;padding:10px 12px;border-radius:9px;background:var(--mx-soft);overflow-wrap:anywhere}
+.sq-history strong {color:var(--mx-accent)}
+.sq-history > div {margin-top:4px}
+.sq-history .mx-note {margin:5px 0 0;font-size:.88rem}
 .sq-help table {border-collapse:collapse;width:100%;font-size:.86rem;line-height:1.5;table-layout:auto}
 .sq-help :is(th,td) {border-bottom:1px solid var(--mx-line);padding:7px 4px;text-align:left;font-variant-numeric:tabular-nums}
 .sq-help th {background:var(--mx-soft)}
@@ -476,6 +469,16 @@ dialog.sq-help {width:min(590px,94vw);padding:0 18px 16px;color:var(--mx-fg)}
   }
 }
 @media (max-width: 760px) {
+  #career-mode [data-module="setup-career"] .mx-row {
+    flex-wrap: wrap;
+  }
+  #career-mode [data-module="setup-career"] .mx-row > span {
+    min-width: 6em;
+  }
+  #career-mode [data-module="setup-career"] .mx-row select {
+    width: auto;
+    flex: 1 1 12.5em;
+  }
   .mx-grid {
     grid-template-columns: minmax(0, 1fr);
   }

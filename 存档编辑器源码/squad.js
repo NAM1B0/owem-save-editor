@@ -42,6 +42,24 @@ const Squad = (() => {
     }
     return score;
   }
+  // Coaching contributes to the relationship score but is not evidence
+  // that two players were teammates. Use the recorded pair types instead.
+  function teammates(id, others, carried) {
+    const data = CareerSetup.relations(), person = key => data.person[key] || key;
+    const matches = [], seen = new Set([person(id)]);
+    for (const other of others) {
+      if (!other || seen.has(person(other))) continue;
+      seen.add(person(other));
+      const key = pair(person(id),person(other));
+      if (data.blocked.includes(key)) continue;
+      const kinds = data.reunions[key] || [];
+      const sameSeason = (data.person[id] || data.person[other]) &&
+        data.seasons[person(id)]?.some(season => data.seasons[person(other)]?.includes(season));
+      const club = sameSeason || kinds.includes('mate') || kinds.includes('duo'), flag = kinds.includes('flag');
+      if (club || flag) matches.push({id:other, club:!!club, flag, carried:other === carried});
+    }
+    return matches;
+  }
   function base(g, id, other) {
     const past = history(id, other);
     if (past === null || id === other) return null;
@@ -233,6 +251,6 @@ const Squad = (() => {
       }
     }
   }
-  return {tiers,tier,history,tenure,setTenure,relation,setRelation,intent,setIntent,maximize,
+  return {tiers,tier,history,teammates,tenure,setTenure,relation,setRelation,intent,setIntent,maximize,
     angles,requirements,defaults,talk,used,resetTalk,resetAppeal,writeAppeal,promiseStatus,preview,setMinimum,validate};
 })();
