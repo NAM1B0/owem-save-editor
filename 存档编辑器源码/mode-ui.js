@@ -8,7 +8,7 @@ const ModeUI = (() => {
     return node;
   }
   const note = (t, warn = false) => el('p', warn ? 'mx-note mx-warning' : 'mx-note', t);
-  // Only Basic and Advanced use this layout. Never write view state to the save or draft.
+  // Disclosure state belongs to the UI, never to a save or draft.
   const initiallyOpen = new Set([
     'money', 'maps', 'team', 'base', 'relations', 'tenure',
     'attributes', 'life'
@@ -17,20 +17,23 @@ const ModeUI = (() => {
   function resetPanels() {
     panelState.clear();
   }
-  function panel(key, cls, title, headingClass = '') {
+  function panel(key, cls, title, headingClass = '', state = panelState) {
     const card = el('details', cls + ' editor-module');
     const head = el('summary', headingClass);
     head.append(el('h3', '', title));
     card.append(head);
     card.dataset.module = key;
-    card.open = panelState.get(key) ?? initiallyOpen.has(key);
+    card.open = state.get(key) ?? initiallyOpen.has(key);
     card.ontoggle = () => {
-      if (card.isConnected) panelState.set(key, card.open);
+      if (card.isConnected) state.set(key, card.open);
     };
     return card;
   }
   function contractBox(parent, title, badge) {
-    const card = panel('contract-' + title, 'mx-box', title, 'mx-head');
+    return foldingBox(parent, 'contract-' + title, title, badge);
+  }
+  function foldingBox(parent, key, title, badge, state) {
+    const card = panel(key, 'mx-box', title, 'mx-head', state);
     if (badge) card.firstElementChild.append(el('span', 'mx-badge', badge));
     parent.append(card);
     return card;
@@ -363,6 +366,8 @@ const ModeUI = (() => {
     };
     const r = config.run;
     const board = group(parent, 'mx-setup');
+    // Keep open sections during edits, but start collapsed when changing opening mode.
+    const setupPanels = new Map();
     let preview;
     // Update only the two amounts while the salary field is being edited.
     function salaryChanged() {
@@ -392,6 +397,7 @@ const ModeUI = (() => {
           ],
           config.mode,
           (v) => {
+            setupPanels.clear();
             config.mode = v;
             draw();
             onRoster();
@@ -405,7 +411,7 @@ const ModeUI = (() => {
           config.five = null;
         }
         if (config.mode === 'career') {
-          const card = box(board, '经理生涯', '首个赛季');
+          const card = foldingBox(board, 'setup-career', '经理生涯', '首个赛季', setupPanels);
           const d = { stars: config.stars, current: config };
           careerFields(card, d, () => {
             config.stars = d.stars;
@@ -451,8 +457,8 @@ const ModeUI = (() => {
           if (config.clause === 'rotate') openingFive(card, s, ids, config.five);
         } else {
           const grid = group(board),
-            a = box(grid, '传承加成'),
-            b = box(grid, '挑战词条');
+            a = foldingBox(grid, 'setup-perks', '传承加成', '', setupPanels),
+            b = foldingBox(grid, 'setup-challenges', '挑战词条', '', setupPanels);
           number(a, '经理代数', r.generation, 0, 999, (n) => {
             r.generation = n;
           });
