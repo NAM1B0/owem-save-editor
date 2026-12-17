@@ -101,7 +101,7 @@ const Contracts = (() => {
     const stars=game.roster.map(p=>rating(game,p)).sort((a,b)=>b-a).slice(0,5).reduce((v,r)=>v+Math.max(0,r-62),0)/5;
     const popularity=Math.round(Math.min(100,Math.max(0,3*stars+0.4*rep)));
     const champion=Object.values(game.state.events ?? {}).some(e=>e.season===game.state.season-1 &&
-      e.kind!=='challenger' && e.champion===game.teamId);
+      !['challenger','promotion'].includes(e.kind) && e.champion===game.teamId);
     const home=brand.home?.includes(game.team.region);
     const base=Math.min(1.25,1+0.12*(popularity/100)+0.01*Math.min(5,game.buildingLevel('fans'))+(home?0.08:0)+(champion?0.06:0));
     const fav=relation(game,brand.id).fav ?? 0, appeal=Math.min(1.35,base+(fav>=85?0.12:fav>=65?0.08:0));
@@ -148,7 +148,7 @@ const Contracts = (() => {
     const {season,week,date}=game.state;
     let record;
     if (!same) {
-      record={...defaultDeal(game,slot,brand),...terms,since:week,signed:date};
+      record={...defaultDeal(game,slot,brand),...terms,since:week,signed:date,had:Sponsor.qualifications(game.state)};
     } else if ((chosen?.goal==='streak' || chosen?.goal==='sweeps') && (current.v!==2 || !current.signed)) {
       // Legacy contracts count all wins. The game needs a v2 signing date to count streaks and sweeps.
       Object.assign(terms,{v:2,signed:current.signed || legacySigningDate(game.state,current)});
@@ -249,5 +249,5 @@ const Contracts = (() => {
     listed.put(['bid'],patchObject(listed.raw(['bid']),{team,fee,salary,lapses:game.state.week+1}));
     game.doc.put(path,listed.serialize());
   }
-  return {random,rating,slots,catalog,brandOf,active,position,brands,offers,defaultDeal,goalText,goalOptions,saveDeal,eligible,listing,setListed,estimate,otherTeam,bidTeam,saveBid};
+  return {patchObject,relation,random,rating,slots,catalog,brandOf,active,position,brands,offers,defaultDeal,goalText,goalOptions,saveDeal,eligible,listing,setListed,estimate,otherTeam,bidTeam,saveBid};
 })();

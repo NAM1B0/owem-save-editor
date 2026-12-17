@@ -1,4 +1,4 @@
-/* Save-specific rules verified against game 0.14.69. All writes go through SourceJSON. */
+/* Save-specific rules verified against game 0.14.70. All writes go through SourceJSON. */
 const ModeRules = (() => {
   'use strict';
   const { playerPath: pp, clubPath: cp } = EditorModel;
@@ -182,6 +182,7 @@ const ModeRules = (() => {
   function changePlayer(g, id, field, value) {
     const p = own(g.state, id);
     if (!p || p.teamId !== g.teamId || !p.contract) throw Error('请先选择已签约选手。');
+    if (field === 'promise' && ![null,'rotation','starter'].includes(value)) throw Error('角色承诺无效。');
     if (field === 'salary') integer(value, 0, 9999, '年薪');
     if (field === 'until') {
       integer(value, g.state.season, 9999, '到期赛季');
@@ -420,7 +421,7 @@ const ModeRules = (() => {
       p = own(s, id);
     if (!r.perks?.carry || r.over || r.carried || !eligible(p, id) || p.teamId === g.teamId)
       throw Error('请选择符合条件的老部下。');
-    if (g.roster.length >= Math.min(12, 8 + (s.club.slots || 0)))
+    if (Season.occupied(g) >= Season.capacity(g))
       throw Error('名单已满，请先扩充容量或腾出位置。');
     const c = nextContract(s, p);
     integer(c.salary, 0, 9999, '老部下年薪');
@@ -542,7 +543,7 @@ const ModeRules = (() => {
       (r
         ? '将六种传承加成全部升至满级，按当前词条补发资金、声望和默契。不会自动签入老部下。' +
           (r.over && !r.claimed
-            ? '\n\n本次未领取奖励将设为 99 点，并同步更新结算明细。'
+            ? '\n\n此存档未标记领取，奖励将设为 99 点并同步明细。大厅已记账时不会重复加点。'
             : '\n\n不会改动挑战词条、任期或传承点。')
         : '累计队徽星将设为 99，本赛季用于计算奖励的王朝难度将设为三档。不会改变实际游戏难度、主要目标或加码条款。') +
       '\n\n确认后无法撤销此操作。'
@@ -571,6 +572,7 @@ const ModeRules = (() => {
         checkCareer(g.state, JSON.parse(raw), JSON.parse(g.doc.original(path) || 'null')?.current);
       if (path[1] === 'run') checkRun(JSON.parse(raw), JSON.parse(g.doc.original(path)));
       if (path[1] === 'players' && path[3] === 'contract') {
+        if (path[4] === 'promise' && ![null,'rotation','starter'].includes(JSON.parse(raw))) throw Error('角色承诺无效。');
         if (path[4] === 'salary') integer(JSON.parse(raw), 0, 9999, '年薪');
         if (path[4] === 'until') integer(JSON.parse(raw), g.state.season, 9999, '到期赛季');
         if (path[4] === 'raised' && raw !== undefined) {

@@ -1,0 +1,330 @@
+.ext-grid,
+.market,
+.market-detail,
+.market-board,
+.market-results,
+.market-filters {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  align-items: start;
+}
+.ext-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 14px 0;
+}
+.ext-fold,
+.market-board {
+  min-width: 0;
+  background: var(--mx-paper);
+  border: 1px solid var(--mx-line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.ext-fold > summary {
+  padding: 13px 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  list-style: none;
+}
+.ext-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ext-fold > summary:before {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: solid var(--mx-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  flex: none;
+}
+.ext-fold[open] > summary:before {
+  transform: rotate(45deg);
+}
+.ext-fold > summary > strong {
+  flex: 1;
+}
+.ext-fold > summary > .mx-badge {
+  text-align: end;
+  max-width: 54%;
+}
+.ext-fold .mx-badge:empty,
+.ext-body .mx-note:empty {
+  display: none;
+}
+.ext-fold[open] > summary {
+  border-bottom: 1px solid var(--mx-line);
+}
+.ext-body {
+  padding: 6px 15px 15px;
+}
+.ext-body .mx-button {
+  margin: 8px 6px 0 0;
+}
+.ext-body h4 {
+  font-size: 1em;
+  margin: 13px 0 4px;
+  color: var(--mx-fg);
+}
+.ext-body .mx-row > span,
+.market .mx-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ext-body .mx-value,
+.market .mx-value {
+  max-width: 64%;
+  overflow-wrap: anywhere;
+}
+.ext-body .mx-row > input[type='text'] {
+  width: 52%;
+}
+.ext-body .mx-row input[type='color'] {
+  padding: 4px;
+}
+.ext-stamina {
+  font-size: 0.94rem;
+  color: var(--accent, var(--sea));
+  margin: 8px 0 4px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ext-names {
+  margin: 10px 0;
+  color: var(--mx-muted);
+}
+.hp-card > .ext-fold {
+  margin-block: 10px;
+}
+.hp-folded > .ext-fold {
+  display: none;
+}
+.market {
+  grid-template-columns: minmax(310px, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.market-board {
+  padding: 14px;
+}
+.market-results {
+  gap: 0;
+}
+.market-results .market-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  border: 0;
+  border-left: 4px solid transparent;
+  border-bottom: 1px solid var(--mx-line);
+  text-align: start;
+  align-items: center;
+  background: none;
+  color: inherit;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 1rem;
+  min-width: 0;
+}
+.market-player :is(b, small) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.market-player small,
+.market-count {
+  font-size: 0.84rem;
+  color: var(--mx-muted);
+}
+.market-player strong {
+  grid-area: 1/2/3/3;
+  font: 700 1.25em var(--data, monospace);
+  color: var(--mx-accent);
+}
+.market-player[aria-pressed='true'] {
+  border-left-color: var(--amber, #ffb347);
+  background: var(--mx-soft);
+}
+.market-player:hover {
+  background: var(--mx-soft);
+}
+.market .market-search {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid var(--mx-line);
+  border-radius: 8px;
+  background: var(--mx-soft);
+  color: inherit;
+  font-size: 16px;
+}
+.market-filters {
+  gap: 0;
+}
+.market .mx-actions {
+  gap: 4px;
+}
+.market .mx-button {
+  padding-inline: 9px;
+}
+.market .mx-note {
+  overflow-wrap: anywhere;
+}
+.market-detail {
+  scroll-margin-top: 14px;
+}
+.market-detail .ext-grid {
+  gap: 4px 18px;
+  margin: 6px 0;
+}
+.market-detail .ext-grid input[type='text'] {
+  width: 60%;
+}
+.market-detail .ext-grid .mx-row {
+  border: 0;
+}
+.market-detail .mx-active .mx-badge {
+  background: var(--mx-soft);
+  color: var(--mx-accent);
+}
+.ext-fold summary:focus-visible,
+.market button:focus-visible {
+  outline: 2px solid var(--mx-accent);
+  outline-offset: 1px;
+}
+@media (max-width: 1020px) {
+  .market-detail .ext-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tab-bar button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .ext-grid,
+  .market {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tab-bar button {
+    padding-inline: 2px;
+    flex: 1 1 auto;
+  }
+  .tab-bar .ico {
+    display: none;
+  }
+  .market-results {
+    max-height: 280px;
+    overflow: auto;
+  }
+  .ext-body,
+  .market-board {
+    padding-inline: 12px;
+  }
+  .ext-fold > summary {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 460px) {
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1px;
+    padding: 3px;
+  }
+  .tab-bar button {
+    white-space: normal;
+    line-height: 1.3;
+    font-size: 12px;
+    padding: 5px 2px;
+    min-height: 42px;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .commands #save-original {
+    grid-column: 1/-1;
+  }
+  .market .mx-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Basic and Advanced share the same disclosure headers on all three hosts. */
+.editor-module {
+  --module-x: 15px;
+  align-self: start;
+  min-width: 0;
+}
+.editor-module:is(.card, .mx-box, .contract-panel) {
+  padding: 0 var(--module-x) 14px;
+}
+.editor-module:not([open]) {
+  padding-block-end: 0;
+}
+.editor-module > summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px var(--module-x);
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+.editor-module > summary::-webkit-details-marker {
+  display: none;
+}
+.editor-module > summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid var(--mx-accent, var(--accent, var(--sea)));
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  flex: none;
+}
+.editor-module[open] > summary::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+.editor-module[open] > summary {
+  border-bottom: 1px solid var(--mx-line, var(--line));
+}
+.editor-module:is(.card, .mx-box, .contract-panel) > summary {
+  margin-inline: calc(-1 * var(--module-x));
+}
+.editor-module:is(.card, .mx-box, .contract-panel)[open] > summary {
+  margin-bottom: 10px;
+}
+.editor-module > summary h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.editor-module > summary .mx-badge {
+  max-width: 52%;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.editor-module > summary:focus-visible {
+  outline: 2px solid var(--mx-accent, var(--accent, var(--sea)));
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+@media (max-width: 760px) {
+  .editor-module {
+    --module-x: 12px;
+  }
+  .editor-module > summary {
+    gap: 8px;
+    min-height: 50px;
+  }
+}

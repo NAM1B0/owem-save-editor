@@ -1,4 +1,4 @@
-/* v0.14.69. Read pending SourceJSON edits so the contract and roster pages agree
+/* v0.14.70. Read pending SourceJSON edits so the contract and roster pages agree
    before export and when an iOS draft is reopened. */
 const Squad = (() => {
   'use strict';
@@ -102,6 +102,11 @@ const Squad = (() => {
   const talkPath = id => path('negotiations', id);
   const appealPath = id => path('appeals', id);
   const angles = {title:'冠军记忆', mates:'队友情谊', veteran:'元老情分'};
+  const requirements = {
+    title:'需随队夺冠',
+    mates:'需合拍或羁绊队友',
+    veteran:'需队龄 40 周或累计出场 40 小局'
+  };
   const defaults = kind => ({success:kind === 'title' ? 8 : 6, failure:-5});
   function talk(g, id) {
     const t = read(g, talkPath(id));
@@ -160,13 +165,20 @@ const Squad = (() => {
       if (!match.teams?.includes(s.club.teamId)) continue;
       const event = s.events?.[match.eventId];
       if (!event) continue;
-      if (event.season === s.season) teamMaps += match.maps.length;
-      for (const map of match.maps) if (map.lineups?.[s.club.teamId]?.includes(id)) {
+      if (event.season === s.season) teamMaps += match.maps?.length || 0;
+      for (const map of match.maps || []) if (map.lineups?.[s.club.teamId]?.includes(id)) {
         maps++;
         if (event.champion === s.club.teamId && title(event.id)) champion = true;
       }
     }
     return {maps, champion, teamMaps};
+  }
+  function promiseStatus(s, id, teamMaps = tally(s, id).teamMaps) {
+    const p = s.players[id], starts = p.starts ?? 0;
+    const required = p.contract?.promise === 'starter';
+    const kept = required && starts >= 6;
+    const broken = required && !kept && teamMaps >= 12;
+    return { starts, teamMaps, required, kept, broken, factor: kept ? 0.95 : broken ? 1.15 : 1 };
   }
   function preview(g, pl) {
     const {id} = pl, s = g.state, p = player(g,id);
@@ -175,25 +187,25 @@ const Squad = (() => {
     const age = Number(g.number(pp(id,'age')));
     const prefs = CareerSetup.contractPriorities({id,age},Contracts.rating(g,pl));
     const history = tally(s,id), weeks = tenure(g,id);
-    const broken = p.contract?.promise === 'starter' && p.starts < 6 && history.teamMaps >= 12;
+    const {broken} = promiseStatus(s, id, history.teamMaps);
     const ties = g.roster.filter(o => o.id !== id).map(o => relation(g,id,o.id));
     const best = Math.max(-100,...ties);
     const team = clamp(ties.reduce((a,x) => a + tier(x).intent,0),-8,8);
     const morale = Number(g.number(pp(id,'morale')));
     const money = prefs[0] === 'money' ? -.2 : prefs[1] === 'money' ? -.1 : 0;
     const rate = (m,extra) => clamp(.45 + (m - 65) / 100 + money - (broken ? .25 : 0) + extra,.1,.9);
-    function option(key, open, extra, requirement) {
+    function option(key, open, extra) {
       let minimum = null;
       // The game also checks morale >= 25 before allowing a negotiation.
       if (open) for (let m = 25; m <= 100; m++) if (rate(m,extra) > threshold) { minimum = m; break; }
       const chance = open ? rate(morale,extra) : 0;
-      return {key,open,chance,minimum,requirement,passes:open && chance > threshold};
+      return {key,open,chance,minimum,requirement:requirements[key],passes:open && chance > threshold};
     }
     return {line,threshold,prefs,broken,team,morale,options:[
-      option('title',history.champion,prefs.includes('ambition') ? .15 : 0,'需随队夺冠'),
-      option('mates',best >= 25,best >= 60 ? .15 : 0,'需合拍或羁绊队友'),
+      option('title',history.champion,prefs.includes('ambition') ? .15 : 0),
+      option('mates',best >= 25,best >= 60 ? .15 : 0),
       option('veteran',weeks >= 40 || history.maps >= 40,
-        (prefs.includes('security') ? .15 : 0) + (weeks >= 80 ? .1 : 0),'需队龄 40 周或累计出场 40 小局')
+        (prefs.includes('security') ? .15 : 0) + (weeks >= 80 ? .1 : 0))
     ]};
   }
   function setMinimum(g, pl, key) {
@@ -222,5 +234,5 @@ const Squad = (() => {
     }
   }
   return {tiers,tier,history,tenure,setTenure,relation,setRelation,intent,setIntent,maximize,
-    angles,defaults,talk,used,resetTalk,resetAppeal,writeAppeal,preview,setMinimum,validate};
+    angles,requirements,defaults,talk,used,resetTalk,resetAppeal,writeAppeal,promiseStatus,preview,setMinimum,validate};
 })();

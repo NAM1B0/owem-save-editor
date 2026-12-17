@@ -123,7 +123,18 @@
   .selected-player input { font-size: 16px; padding-inline: 5px; }
 }
 
-.contracts-area { display: grid; gap: 12px; margin: 14px 0; }
+.contracts-area { display: grid; min-width: 0; gap: 12px; margin: 14px 0; }
+.sponsor-sections { min-width: 0; }
+@media (min-width: 761px) {
+  .contracts-area { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contracts-area > [data-module='sponsors'] { grid-column: 1 / -1; }
+}
+.deal-row { overflow-wrap: anywhere; }
+.deal-row .deal-terms { padding: 0; }
+.deal-terms .mx-row { min-height: 34px; }
+.deal-terms .mx-note { margin: 2px 0 6px; }
+.deal-terms .mx-row > .mx-value { flex-shrink: 0; }
+.deal-row + .deal-row .deal-head { margin-top: 3px; }
 .contract-panel { color: var(--ink, #19283a); background: var(--paper, white); border: 1px solid var(--line, #ccd6df); border-radius: 12px; padding: 16px; min-width: 0; }
 .contract-panel h3 { margin: 0 0 12px; font-size: 18px; }
 .deal-head, .deal-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

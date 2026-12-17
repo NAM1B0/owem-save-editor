@@ -48,7 +48,8 @@ const HeroUI = (() => {
       head.append(player);
     } else if (pl) head.append(el('span', 'mx-badge', pl.name));
     const explain = group(card, 'sq-explain hp-explain');
-    explain.append(note('普通训练上限为训练前未取整的基础能力加 8，最高 107。日常游玩只要避开直接修改该英雄熟练度的剧情选项，就能保留超过 99 的值。否则可能回落到 99。'), SquadUI.guide('mastery'));
+    explain.append(note('普通训练上限为训练前未取整的基础能力加 8，最高 107。正向剧情加练保留已有高值。比赛修正可以超过 100，赛后不写回。'), SquadUI.guide('mastery'));
+    Extras.mastery(card, g, pl, watches);
     if (!g || !pl) {
       card.append(note(g ? '签约选手后可设置英雄优先顺序。' : '导入存档后，可为每名签约选手设置六个优先英雄。'));
       return;

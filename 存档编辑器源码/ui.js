@@ -12,17 +12,19 @@
     page = 'basic',
     selected = '',
     roleFilter = 'all',
-    currentCode = '';
+    currentCode = '', importedCode = '', importedName = '';
   let typedCode = false,
     busy = false,
     lastAction = '等待导入';
   let watchers = [];
   const pages = {
+    market: ['转会市场', '查询引援资格，修改非本队选手的能力与英雄熟练度'],
     basic: ['基础修改', '调整俱乐部资源、队内关系和队龄'],
     advanced: ['进阶修改', '直接修改游戏本体的部分数值'],
     heroes: ['英雄熟练度', '设置开局英雄，按位置查看和修改全队熟练度']
   };
   const icons = {
+    market:'<path d="M3 7h18l-5-5m5 15H3l5 5"/>',
     trophy:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-5 1h10"/>',
     in: '<path d="M12 3v11m-4-4 4 4 4-4M4 15v5h16v-5"/>',
     out: '<path d="M12 15V4m-4 4 4-4 4 4M4 15v5h16v-5"/>',
@@ -84,6 +86,8 @@
     $('import').disabled = busy;
     $('export').disabled = !game || busy;
     $('maximize-page').disabled = !game || busy || (!['basic','mode'].includes(page) && !game.roster.length);
+    $('save-original').disabled = busy || !importedCode;
+    $('maximize-page').hidden = page==='market';
     $('copy').disabled = !hasCode || busy;
     $('download').disabled = !hasCode || busy;
     $('career-setup').inert = busy;
@@ -168,13 +172,11 @@
         e.currentTarget.close();
     }
   });
-  function card(title, symbol, cls = '') {
-    const outer = el('section', 'card ' + cls),
-      head = el('div', 'card-header'),
-      box = el('span', 'icon-box');
+  function card(key, title, symbol, cls = '') {
+    const outer = ModeUI.controls.panel(key, 'card ' + cls, title, 'card-header');
+    const head = outer.firstElementChild, box = el('span', 'icon-box');
     box.append(icon(symbol));
-    head.append(box, el('h3', '', title));
-    outer.append(head);
+    head.append(box);
     return { outer, head };
   }
   function sectionFields(parent, one = false) {
@@ -392,7 +394,7 @@
   function basic() {
     const layout = el('div', 'layout');
     editor.append(layout);
-    const resources = card('资金与训练物资', 'box', 'gold');
+    const resources = card('money', '资金与训练物资', 'box', 'gold');
     const grid = sectionFields(resources.outer);
     grid.append(
       field({ id: 'basic-cash', label: '资金（万）', path: cp('cash'), max: 999999 }),
@@ -401,7 +403,7 @@
     for (const [key, name] of R.items)
       grid.append(field({ id: 'item-' + key, label: name, path: cp('items', key), max: 9999 }));
     grid.append(ContractControls.storage(game, changed));
-    const maps = card('图池备战默契', 'map', 'teal');
+    const maps = card('maps', '图池备战默契', 'map', 'teal');
     const mg = sectionFields(maps.outer, true);
     for (const [k, name] of R.modes)
       mg.append(
@@ -418,7 +420,7 @@
         el('p', 'card-note', '新档尚无图池记录。首次调整会初始化五项默契，其余项从 0 开始。')
       );
     layout.append(resources.outer, maps.outer);
-    const team = card('战队与签约选手', 'team');
+    const team = card('team', '战队与签约选手', 'team');
     const tg = sectionFields(team.outer);
     const teamPath = ['state', 'teams', game?.teamId || 'club'];
     tg.append(
@@ -442,7 +444,7 @@
       team.outer.append(
         el('p', 'empty', game ? '当前俱乐部还没有签约选手。' : '导入存档后显示签约选手。')
       );
-    const base = card('俱乐部与基地', 'building');
+    const base = card('base', '俱乐部与基地', 'building');
     const lv = game?.clubLevel() || 1;
     const bar = el('div', 'level-strip'),
       title = el('div');
@@ -473,7 +475,7 @@
       el('p', 'card-note', '0 级表示未建。手动调整建筑等级会结束该建筑当前的施工项目。')
     );
     layout.append(team.outer, base.outer);
-    const ties = card('队内关系','team','teal'), years = card('队龄','pulse');
+    const ties = card('relations', '队内关系','team','teal'), years = card('tenure', '队龄','pulse');
     layout.append(ties.outer,years.outer);
     SquadUI.basic(game, ties.outer, years.outer, (parent, cfg) => {
       const item = field(cfg);
@@ -521,8 +523,8 @@
     }
     const layout = el('div', 'layout');
     editor.append(layout);
-    const playerCard = card('六项能力', 'card', 'teal'),
-      life = card('潜力、疲劳与年龄', 'pulse');
+    const playerCard = card('attributes', '六项能力', 'card', 'teal'),
+      life = card('life', '潜力、疲劳与年龄', 'pulse');
     const tools = el('div', 'header-tools');
     tools.append(helpButton('查看能力计算权重', 'weights'));
     playerCard.head.append(tools);
@@ -610,8 +612,10 @@
       helpButton('查看年龄与体力上限的关系', 'age')
     );
     life.outer.append(note);
+    Extras.stamina(life.outer, game, pl, watchers);
     layout.append(playerCard.outer, life.outer);
     ModeUI.contracts(editor, game, pl, changed, renderPanel, watchers);
+    Extras.advanced(editor, game, pl, changed, watchers, renderPanel);
     ContractControls.advanced(editor, game, pl, changed, watchers);
   }
   function heroPage() {
@@ -744,9 +748,12 @@
       tab.setAttribute('aria-selected', String(yes));
       tab.tabIndex = yes ? 0 : -1;
     }
-    if (page === 'basic') basic();
-    else if (page === 'advanced') advanced();
+    if (page === 'basic') {
+      basic();
+      Extras.basic(editor, game, changed, watchers);
+    } else if (page === 'advanced') advanced();
     else if(page==='mode') ModeUI.mode(editor,game,changed,modeHeading);
+    else if(page==='market') MarketUI.mount(editor,game,changed);
     else heroPage();
     summary();
   }
@@ -801,7 +808,9 @@
   function loadDocument(doc, code, status) {
     const next = new R.GameSave(doc, maxAbility);
     importedLevelLabels = levelLabelsAtImport(next);
+    ModeUI.resetPanels();
     game = next;
+    importedCode = code; importedName = next.clubName;
     displayCode(code);
     lastAction = status;
     selected = '';
@@ -850,11 +859,9 @@
   $('export').onclick = async () => {
     if (!game || busy) return;
     if (game.potentialConflicts.size) {
-      const names = game.roster
-        .filter((p) => game.potentialConflicts.has(p.id))
-        .map((p) => p.name)
+      const names = [...game.potentialConflicts].map(id => Season.name(game.state,id))
         .join('、');
-      say(names + ' 的加权能力仍超过 ' + maxAbility + '。请在进阶修改中降低能力，使其潜力下限回到可设置范围。', true);
+      say(names + ' 的加权能力仍超过 ' + maxAbility + '。请在进阶修改或转会市场降低能力，使其潜力下限回到可设置范围。', true);
       return;
     }
     busy = true;
@@ -864,6 +871,7 @@
     try {
       ModeRules.validate(game);
       const json = game.doc.serialize();
+      R.validateRecord(JSON.parse(json));
       await nextPaint();
       const unchanged = json === game.doc.text;
       const code = unchanged ? currentCode : ArchiveCodec.pack(json);
@@ -922,25 +930,26 @@
       $('download').focus();
     }
   });
-  function download(format) {
-    if (!game || typedCode || game.doc.edits.size || !currentCode) return;
+  $('save-original').onclick = () => download('txt', true);
+  function download(format, original=false) {
+    if (!game || (original ? !importedCode : typedCode || game.doc.edits.size || !currentCode)) return;
     try {
-      const bytes = format === 'txt' ? ArchiveCodec.txt(currentCode) : ArchiveCodec.docx(currentCode);
+      const bytes = format === 'txt' ? ArchiveCodec.txt(original ? importedCode : currentCode) : ArchiveCodec.docx(currentCode);
       const mime =
         format === 'txt'
           ? 'text/plain;charset=utf-16le'
           : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       const url = URL.createObjectURL(new Blob([bytes], { type: mime })),
         a = el('a');
-      const safeName = game.clubName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 50) || '俱乐部';
+      const safeName = (original ? importedName : game.clubName).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 50) || '俱乐部';
       a.href = url;
       a.download =
-        '存档码_' + safeName + '_第' + String(game.state.week ?? '').replace(/\D/g, '') + '周.' + format;
+        (original ? '导入原码_' : '存档码_') + safeName + '_第' + String(game.state.week ?? '').replace(/\D/g, '') + '周.' + format;
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      say('已生成 ' + format.toUpperCase() + ' 存档文件。');
+      say(original ? '已另存导入的原码（TXT），当前修改已保留。' : '已生成 ' + format.toUpperCase() + ' 存档文件。');
     } catch (e) {
       say(e.message || '文件生成失败。', true);
     }

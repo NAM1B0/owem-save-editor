@@ -109,43 +109,64 @@ const ContractControls = (() => {
     return form;
   }
   function sponsors(parent,game,changed) {
-    const panel=node('section','contract-panel');
+    const panel=ModeUI.controls.panel('sponsors','contract-panel','赞助合同');
     panel.setAttribute('aria-label','赞助合同');
-    let openSlot=null;
-    function render() {
-      panel.replaceChildren(node('h3','','赞助合同'));
-      if (!game) panel.append(node('p','deal-note','导入存档后显示各位置的赞助合同。'));
-      const deals=game?C.active(game):[];
-      for (const [slot,label] of Object.entries(C.slots)) {
-        const box=node('div','deal-row'),head=node('div','deal-head'),desc=node('div');
-        box.dataset.slot=slot;
-        const current=deals.find(d=>C.position(d)===slot);
-        desc.append(node('strong','',label),node('p','deal-note',current?
-          current.name+' · 每周 '+current.weekly+' 万 · 达标 '+current.bonus+' 万':game?'本赛季未签约':'—'));
-        if (current?.goal) desc.append(node('p','deal-note','赛季目标 · '+C.goalText(current)));
-        head.append(desc);
-        if (game && openSlot!==slot) {
-          head.append(action(current?'修改赞助合同':'签约新赞助商',()=>{
-            openSlot=slot; render(); panel.querySelector('form select')?.focus({preventScroll:true});
-          }));
-        }
-        box.append(head); panel.append(box);
-        if (openSlot===slot) {
-          const close=()=>{openSlot=null; render();};
-          box.append(sponsorForm(game,slot,current,()=>{close();changed();},close));
-        }
-      }
+    if (!game) panel.append(node('p','deal-note','导入存档后，可在各赞助商下查看赛季目标和追加条款。'));
+    const brands=node('div','sponsor-sections');
+    function refreshBrands() {
+      brands.replaceChildren();
+      Extras.sponsorBrands(brands,game,changed);
     }
-    render(); parent.append(panel);
+    let closeForm;
+    for (const [slot,label] of Object.entries(C.slots)) {
+      const box=node('div','deal-row');
+      box.dataset.slot=slot;
+      panel.append(box);
+      // Keep the other slots' unsaved rider inputs intact when this slot changes.
+      function render() {
+        const read=()=>game && C.active(game).find(d=>C.position(d)===slot);
+        const current=read();
+        const head=node('div','deal-head'),desc=node('div');
+        desc.append(node('strong','',current?label+' · '+current.name:label),
+          node('p','deal-note',current?'每周 '+current.weekly+' 万 · 达标 '+current.bonus+' 万':game?'本赛季未签约':'—'));
+        head.append(desc);
+        box.replaceChildren(head);
+        if (game) {
+          const edit=action(current?'修改赞助合同':'签约新赞助商',()=>{
+            closeForm?.();
+            const close=()=>{form.remove();edit.hidden=false;closeForm=null;};
+            const form=sponsorForm(game,slot,current,()=>{
+              close();
+              render();
+              refreshBrands();
+              changed();
+            },close);
+            edit.hidden=true;
+            closeForm=close;
+            head.after(form);
+            form.querySelector('select')?.focus({preventScroll:true});
+          });
+          head.append(edit);
+        }
+        function refreshTerms() {
+          box.querySelector('.deal-terms')?.remove();
+          Extras.sponsorTerms(box,game,read(),changed,refreshTerms);
+        }
+        if (current) Extras.sponsorTerms(box,game,current,changed,refreshTerms);
+      }
+      render();
+    }
+    refreshBrands();
+    parent.append(brands,panel);
   }
   function listing(parent,game,pl,changed,watchers) {
-    const panel=node('section','contract-panel');
+    const panel=ModeUI.controls.panel('listing','contract-panel','选手挂牌');
     panel.setAttribute('aria-label','选手挂牌');
     let editing=false,refreshBuyer;
     watchers.push(()=>refreshBuyer?.());
     function redraw() {
       refreshBuyer=null;
-      panel.replaceChildren(node('h3','','选手挂牌'));
+      panel.replaceChildren(panel.firstElementChild);
       if (!pl) {
         panel.append(node('p','deal-note',game?'当前俱乐部还没有签约选手。':'导入存档后显示选手的挂牌状态与报价。'));
         return;
@@ -159,7 +180,7 @@ const ContractControls = (() => {
       const team=bid && game.state.teams[bid.team];
       const head=node('div','deal-head'),desc=node('div'),actions=node('div','deal-buttons');
       desc.append(node('strong','',pl.name),node('p','deal-note',bid?
-        (team?.name || team?.short || bid.team || '未知战队')+' 出价 '+bid.fee+' 万':listed?'已挂牌，等待报价':'未挂牌'));
+        (team?.name || CareerSetup.teamShort(team) || bid.team || '未知战队')+' 出价 '+bid.fee+' 万':listed?'已挂牌，等待报价':'未挂牌'));
       if (!editing) {
         if (listed) actions.append(action(bid?'编辑转会费':'新增报价',()=>{editing=true;redraw();}));
         actions.append(action(listed?'撤牌':'挂牌',()=>{
@@ -191,7 +212,7 @@ const ContractControls = (() => {
         if (automatic) return;
         const teams=Object.entries(game.state.teams)
           .filter(([id])=>C.otherTeam(game,id))
-          .map(([id,t])=>[id,t.name || t.short || id])
+          .map(([id,t])=>[id,t.name || CareerSetup.teamShort(t) || id])
           .sort((a,b)=>a[1].localeCompare(b[1],'zh-CN'));
         if (!teams.length) {
           manual.append(node('p','deal-note','存档中没有其他战队，无法新增报价。'));

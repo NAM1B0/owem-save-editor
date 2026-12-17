@@ -288,7 +288,7 @@ const CareerSetup = (() => {
           const name = PLAYER_HANDLES[p.id];
           const team = teams[p.teamId]?.name || '自由选手';
           const score = ability(p);
-          return {p, name, team, score, search: [name, p.id, team, teams[p.teamId]?.short || ''].join(' ').toLowerCase()};
+          return {p, name, team, score, search: [name, p.id, team, teams[p.teamId]?.short || '', teamShort(teams[p.teamId])].join(' ').toLowerCase()};
         }).sort((a, b) => b.score - a.score || collator.compare(a.name, b.name));
       }
       const query = $('career-search').value.trim().toLowerCase(), role = $('career-role').value;
@@ -435,7 +435,10 @@ const CareerSetup = (() => {
   function isDomestic(id) {
     return opening().domesticPlayers.has(id);
   }
-  return {mount, create, funding, ability, gameHash, overseasMultiplier, isDomestic, lastDeal,
+  function teamShort(t) {
+    return ({'A()':'AST','C()':'CEL','O()':'OZE','ZG()':'ZG'})[t?.short] || t?.short || '';
+  }
+  return {mount, create, teamShort, presets, emblems, shapes, regions, info:()=>opening().info, funding, ability, gameHash, overseasMultiplier, isDomestic, lastDeal,
     contractPriorities, relations: () => opening().relations};
 })();
 

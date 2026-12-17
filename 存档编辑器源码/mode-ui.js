@@ -8,6 +8,33 @@ const ModeUI = (() => {
     return node;
   }
   const note = (t, warn = false) => el('p', warn ? 'mx-note mx-warning' : 'mx-note', t);
+  // Only Basic and Advanced use this layout. Never write view state to the save or draft.
+  const initiallyOpen = new Set([
+    'money', 'maps', 'team', 'base', 'relations', 'tenure',
+    'attributes', 'life'
+  ]);
+  const panelState = new Map();
+  function resetPanels() {
+    panelState.clear();
+  }
+  function panel(key, cls, title, headingClass = '') {
+    const card = el('details', cls + ' editor-module');
+    const head = el('summary', headingClass);
+    head.append(el('h3', '', title));
+    card.append(head);
+    card.dataset.module = key;
+    card.open = panelState.get(key) ?? initiallyOpen.has(key);
+    card.ontoggle = () => {
+      if (card.isConnected) panelState.set(key, card.open);
+    };
+    return card;
+  }
+  function contractBox(parent, title, badge) {
+    const card = panel('contract-' + title, 'mx-box', title, 'mx-head');
+    if (badge) card.firstElementChild.append(el('span', 'mx-badge', badge));
+    parent.append(card);
+    return card;
+  }
   function box(parent, title, badge) {
     const card = el('section', 'mx-box'),
       head = el('div', 'mx-head');
@@ -119,7 +146,9 @@ const ModeUI = (() => {
     } catch (e) {
       const msg = el('p', 'mx-error', e.message || '请检查修改内容。');
       msg.role = 'alert';
-      parent.prepend(msg);
+      const head = parent.querySelector(':scope > summary');
+      if (head) head.after(msg);
+      else parent.prepend(msg);
       msg.scrollIntoView({ block: 'nearest' });
       return false;
     }
@@ -507,7 +536,7 @@ const ModeUI = (() => {
       : !c ? '该选手没有可修改的合同。'
       : CareerSetup.lastDeal(p, id) ? '合同到期后离队，不可提前续约。'
       : c.temp ? '临时借调选手不可提前续约。' : '';
-    const card = box(root, '加薪申请与提前续约', pl?.name || '—');
+    const card = contractBox(root, '加薪申请与提前续约', pl?.name || '—');
     const body = group(card, 'mx-raise');
     function edit(action, value) {
       return attempt(card, () => {
@@ -556,6 +585,31 @@ const ModeUI = (() => {
     draw();
     return draw;
   }
+  function contractPromise(parent, g, pl, edit, departing) {
+    const c = pl && g.state.players[pl.id].contract;
+    const active = !!c && !c.temp;
+    const choices = active ? [['starter', '首发'], ['rotation', '轮换'], ['', '不承诺']] : [['', '—']];
+    const role = select(parent, '当前角色承诺', choices, active ? c.promise : '', (v) => {
+      if (!role.disabled && edit('promise', v || null)) refresh();
+      else role.value = c?.promise || '';
+    });
+    role.disabled = !active || !!departing;
+    const record = value(parent, '本人首发 / 全队小局', '—');
+    const impact = value(parent, '履约影响', '—');
+    if (!active) {
+      if (c?.temp) impact.textContent = '临时借调不适用';
+      return;
+    }
+    function refresh() {
+      const { starts, teamMaps, required, kept, broken, factor } = Squad.promiseStatus(g.state, pl.id);
+      record.textContent = starts + ' / ' + teamMaps;
+      const status = !required ? '无首发要求' : kept ? '已兑现' : broken ? '未兑现' : '待验证';
+      impact.textContent = status + (factor === 1 ? '' : ' · 要价系数 ×' + factor);
+      impact.classList.toggle('mx-warning', broken);
+    }
+    refresh();
+    parent.append(note('承诺首发后，首发满 6 次即兑现。全队打满 12 小局时仍不足 6 次算失约。修改承诺不改变出场记录。'));
+  }
   function contracts(parent, g, pl, changed, redraw, watches = []) {
     const root = group(parent, 'mx mx-grid mx-contracts mx-with-raise');
     const s = g?.state;
@@ -567,7 +621,7 @@ const ModeUI = (() => {
       }
       changed?.();
     }
-    const left = box(root, '选手合同', pl ? pl.name : '—');
+    const left = contractBox(root, '选手合同', pl ? pl.name : '—');
     if (!pl) {
       value(left, '合同类型', '—');
       const salary = el('input');
@@ -577,6 +631,7 @@ const ModeUI = (() => {
       row(left, '年薪（万）', salary);
       select(left, '合同到期赛季', [['', '—']], '', null).disabled = true;
       value(left, '剩余期限', '—');
+      contractPromise(left, g, null);
       group(left, 'mx-actions').append(button('转为对赌合同', null, true));
       left.append(note(g ? '当前俱乐部还没有签约选手。' : '导入或新建存档后，可在页顶选择签约选手。'));
     }
@@ -615,13 +670,14 @@ const ModeUI = (() => {
         );
         const rest = value(left, '剩余期限', howLong(c.until));
         if (c.bet) value(left, '赛事奖金分成', Math.round(c.bet.share * 100) + '%');
+        contractPromise(left, g, pl, edit, departing);
         conversion(group(left, 'mx-actions'), g, [pl], !c.bet, update, false);
         left.append(note('修改后年薪从后续工资结算起生效，不追溯已发工资。'));
       } else left.append(note('该选手没有可修改的合同。'));
     }
     syncRaise = raiseControls(root, g, pl, sync, warning);
     syncRenew = SquadUI.renewal(parent, g, pl, sync, watches);
-    const right = box(root, '全队合同与签约冷却');
+    const right = contractBox(root, '全队合同与签约冷却');
     const actions = group(right, 'mx-actions');
     if (!g) {
       actions.append(button('全队转为对赌合同', null, true), button('全队转为常规合同', null, true));
@@ -885,7 +941,7 @@ const ModeUI = (() => {
             );
           } else if (!r.over) {
             card.dataset.sign = 'mid';
-            const full = g.roster.length >= Math.min(12, 8 + (s.club.slots || 0));
+            const full = Season.occupied(g) >= Season.capacity(g);
             card.append(
               note(
                 full
@@ -949,7 +1005,7 @@ const ModeUI = (() => {
         const results = box(
           below,
           r.over ? '本次传承点结算' : '预计获得传承点',
-          r.over ? (r.claimed ? '已领取 · 只读' : '待领取') : '按当前成绩'
+          r.over ? (r.claimed ? '已领取 · 只读' : '此存档未标记领取') : '按当前成绩'
         );
         if (r.over) results.append(note([r.over.title, r.over.reason].filter(Boolean).join(' · ')));
         const prediction = r.over || R.reward(s, r);
@@ -967,7 +1023,7 @@ const ModeUI = (() => {
             breakdown();
             return commit(false);
           });
-          results.append(note('可填 0–99。自定义调整在词条加成后计入。请回游戏领取，大厅余额才会增加。'));
+          results.append(note('可填 0–99。自定义调整在词条加成后计入。请回游戏结算。长码无法确认大厅是否已记账，同一大厅已记录的存档不会重复加点。'));
         } else value(results, r.over ? '已领取奖励' : '当前成绩预计', prediction.points + ' 点');
         const detail = group(results, 'mx-detail');
         breakdown();
@@ -993,6 +1049,6 @@ const ModeUI = (() => {
     if (g.state.run) legacy(root, g, changed, heading);
     else regular(root, g, changed);
   }
-  return { setup, contracts, mode, confirmConversion,
-    controls: {el, box, group, note, row, value, button, confirmAction, attempt} };
+  return { setup, contracts, mode, confirmConversion, resetPanels,
+    controls: {el, panel, contractBox, box, group, note, row, value, button, confirmAction, attempt} };
 })();

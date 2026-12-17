@@ -5,7 +5,7 @@ summary/state pair or a single-record database export), world-data.txt
 (data/world.json.js) and bonds-data.txt (story/bonds.json.js).
 No session or cloud data is used.
 
-The included inputs to build.py target v0.14.69 (f5a30123, 2026-12-14):
+The six openings match v0.14.69 and v0.14.70 (57118bfc, 2026-12-16):
 https://www.bilibili.com/toy/lp3mYlLgix06CRkk
 The public roster credits Liquipedia Overwatch (CC BY-SA 3.0 for text).
 We retain display handles, overseas pricing and domestic roster eligibility.
@@ -80,6 +80,19 @@ def relationships(directory, world):
     }
 
 
+def lookup_data(world):
+    teams = {t["id"]:t["region"] for t in world["teams"]}
+    return {
+        "staff": {p["id"]:{k:p[k] for k in ("handle","rating","salary","off") if k in p}
+                  for p in world["staff"] if p.get("role") in ("coach","analyst")},
+        "regions": {p["id"]:teams.get(p.get("team")) or p.get("region") for p in world["players"]+world["owl"]},
+        "service": [p["id"] for p in world["players"] if p.get("country") in ("kr", "Korea", "South Korea")
+                    and p["id"] != "lp-112342" and not p.get("off")],
+        "open": [p["id"] for p in world["players"] if p.get("openSigning")],
+        "owl": {p["id"]:p["handle"] for p in world["owl"]},
+    }
+
+
 def prepare(directory):
     wrapped = (directory / "world-data.txt").read_text(encoding="utf-8").strip()
     prefix = '__owemData("data/world.json",'
@@ -118,7 +131,7 @@ def prepare(directory):
     roster = {key: names[key] for key in (*active, *former)}
     if not all(roster.values()):
         raise ValueError("Every career player needs a display name")
-    data = {"base": base, "regions": regions,
+    data = {"info": lookup_data(world), "base": base, "regions": regions,
             "relations": relationships(directory, world),
             "overseasPlayers": overseas_players(world, active),
             "lastDealPlayers": former,

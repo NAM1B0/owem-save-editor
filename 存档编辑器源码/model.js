@@ -43,7 +43,7 @@ const EditorModel = (() => {
     const scope = {
       basic: '仓库扩至每种 18 件，四种训练物资各设为 9999。资金、战术点、图池和团队默契、俱乐部声望和等级、选手士气、俱乐部建筑等级都会被设为最高，正在施工的建筑直接完工。\n\n全队选手的队龄设为 9999 周，所有可修改的队友关系设为 100（羁绊），包含替补。',
       advanced: '所有签约选手的瞄准、意识、站位、沟通、决策、抗压和潜力都设为 99。\n\n每名签约选手的疲劳降到 0，年龄降到 1 岁。\n\n不会修改选手合同、挂牌、加薪申请、续约谈判和赞助合同。',
-      heroes: '全队所有英雄的熟练度都将提升至 999，包括替补和筛选后未显示的英雄。已超过 999 的原值保留。\n\n保留设置的英雄优先顺序，未设置的选手沿用当前前六。剧情加练可能让对应英雄的熟练度回落至 99。'
+      heroes: '全队所有英雄的熟练度都将提升至 999，包括替补和筛选后未显示的英雄。已超过 999 的原值保留。\n\n保留设置的英雄优先顺序，未设置的选手沿用当前前六。正向剧情加练会保留已有高值，负向事件仍可能降低熟练度。'
     };
     return scope[page] + '\n\n确认后无法撤销此操作。';
   }
@@ -122,8 +122,23 @@ const EditorModel = (() => {
     if (typeof PLAYER_HANDLES !== 'undefined' && ArchiveCodec.own(PLAYER_HANDLES, id)) return PLAYER_HANDLES[id];
     return (ArchiveCodec.own(knownNames, id) && knownNames[id]) || id;
   }
+  function validateRecord(data) {
+    const missing = [];
+    const text = x => typeof x === 'string' && x.trim().length > 0;
+    const s = data?.state;
+    for (const k of ['id','clubName','clubShort','date'])
+      if (!text(data?.summary?.[k])) missing.push('summary.' + k);
+    if (!text(s?.date)) missing.push('state.date');
+    if (!Number.isFinite(s?.week)) missing.push('state.week');
+    for (const k of ['club','players','events','teams'])
+      if (!isRecord(s?.[k])) missing.push('state.' + k);
+    for (const k of ['name','short'])
+      if (!text(s?.teams?.club?.[k])) missing.push('state.teams.club.' + k);
+    if (missing.length) throw Error('存档缺少字段或格式有误：' + missing.join('、') + '。请保留原码并重新从游戏导出。');
+  }
   class GameSave {
     constructor(doc, maxPotential = 9999) {
+      validateRecord(doc.data);
       this.doc = doc;
       this.maxPotential = maxPotential;
       const s = doc.data?.state;
@@ -311,7 +326,7 @@ const EditorModel = (() => {
     }
   }
   return {
-    GameSave,
+    GameSave, validateRecord, displayName,
     maximizeMessage,
     attrs,
     weights,

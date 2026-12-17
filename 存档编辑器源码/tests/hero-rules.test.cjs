@@ -21,7 +21,7 @@ function sample() {
   players.p2.heroes.echo = 99;
   players.p2.morale = 90;
   const state = {players, teams:{club:{}},club:{teamId:'club',lineup:Object.keys(players)}};
-  return new GameSave(new SourceJSON(JSON.stringify({state})));
+  return new GameSave(new SourceJSON(JSON.stringify({summary:{id:'test',clubName:'A',clubShort:'A',date:'2027-01-01'},state:{...state,teams:{club:{name:'A',short:'A'}},week:1,date:'2027-01-01',events:{}}})));
 }
 const order = ['tracer','genji','ashe','sojourn','echo','mei'];
 test('order edits leave untouched decimals intact and compose with manual edits', () => {

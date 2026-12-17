@@ -7,8 +7,8 @@ window.OWMobile = (() => {
   let game = null, token = '', section = 'basic', selected = '', search = '';
   let originalCode = '';
   let imported = null, watches = [], timer, touched = false;
-  const positions = new Map(), openGroups = new Map();
-  const pages = ['basic', 'advanced', 'heroes','mode'];
+  const positions = new Map();
+  const pages = ['basic', 'advanced', 'heroes','mode','market'];
   function el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -46,7 +46,7 @@ window.OWMobile = (() => {
     let skippedListing = false;
     if (draft) {
       for (const [path, raw] of draft.edits || []) {
-        if (!Array.isArray(path) || !path.length || (path[0] !== 'state' && !(path.length===2 && path[0]==='summary' && path[1]==='generation')) ||
+        if (!Array.isArray(path) || !path.length || (path[0] !== 'state' && !(path.length===2 && path[0]==='summary' && ['generation','clubName','clubShort','emblem','shape','color'].includes(path[1]))) ||
             !path.every(k => typeof k === 'string') || !(raw === null || typeof raw === 'string')) {
           throw new Error('暂存的修改无法读取。');
         }
@@ -62,6 +62,7 @@ window.OWMobile = (() => {
       next.perkAnchors=draft.anchors||{};
       next.beforeEarly=new Map(draft.beforeEarly || []);
       ModeRules.refresh(next);
+      Season.restore(next);
       for (const [playerId, plan] of draft.heroPlans || []) {
         const pl = next.roster.find(p => p.id === playerId);
         if (!pl) continue;
@@ -80,7 +81,7 @@ window.OWMobile = (() => {
     game = next; token = id; originalCode = code; imported = base; selected = draft?.selected || next.roster[0]?.id || '';
     if (!next.roster.some(p => p.id === selected)) selected = next.roster[0]?.id || '';
     if (pages.includes(tab)) section = tab;
-    positions.clear(); openGroups.clear(); search = ''; touched = false;
+    positions.clear(); ModeUI.resetPanels(); search = ''; touched = false;
     render(); scrollTo(0,0);
     if (skippedListing) feedback('已恢复其他修改。合同到期离队选手的暂存挂牌和报价已跳过。');
     return brief();
@@ -109,11 +110,10 @@ window.OWMobile = (() => {
     touched = true;
     if (saveNow) { touched = false; persist(); }
   }
-  function group(parent, key, title, initial = false) {
-    const d = el('details','group'), body = el('div','group-body');
-    d.open = openGroups.has(key) ? openGroups.get(key) : initial;
-    d.ontoggle = () => { if (d.isConnected) openGroups.set(key, d.open); };
-    const s = el('summary','',title); d.append(s,body); parent.append(d); return body;
+  function group(parent, key, title) {
+    const d=ModeUI.controls.panel(key,'group',title);
+    const body=el('div','group-body');
+    d.append(body);parent.append(d);return body;
   }
   function help(parent,title,headers,rows,explain) {
     const d = el('details','help'), s=el('summary','',title);
@@ -234,23 +234,28 @@ window.OWMobile = (() => {
   function basic() {
     root.append(el('p','section-note','调整俱乐部资源、队内关系和队龄'));
     const grid=el('div','columns'); root.append(grid);
-    const money=group(grid,'money','资金与训练物资',true);
+    const money=group(grid,'money','资金与训练物资');
     field(money,{id:'cash',label:'资金（万）',path:cp('cash'),max:999999});
     field(money,{id:'tp',label:'战术点',path:cp('tp'),max:99999});
     for(const [id,name] of R.items)field(money,{id:'item-'+id,label:name,path:cp('items',id),max:9999});
     money.append(ContractControls.storage(game, changed));
     const maps=group(grid,'maps','图池备战默契');
-    for(const [id,name] of R.modes)field(maps,{id:'map-'+id,label:name,path:game.mapPath(id),max:100,write:v=>game.setMap(id,v)});
-    if(!game.state.club.mappool)maps.append(el('p','section-note','首次设置会建立五项默契，其余项从 0 开始。'));
-    const team=group(grid,'team','团队与签约选手士气');
-    for(const [k,name] of [['cohesion','团队默契'],['reputation','俱乐部声望']])field(team,{id:k,label:name,path:['state','teams',game.teamId,k],max:100});
-    for(const pl of game.roster)field(team,{id:'morale-'+pl.id,label:pl.name+' · 士气',path:pp(pl.id,'morale'),max:100});
-    const base=group(grid,'base','俱乐部与基地');const level=game.clubLevel(),jobs=game.jobs();
-    step(base,'club','俱乐部等级',level,level>1,level<10,'目前'+imported.club+'级，等级范围 1–10',d=>game.setLevel(level+d));
-    for(const [k,name] of R.buildings){const n=game.buildingLevel(k);
-      step(base,'building-'+k,name,n,n>0||jobs.some(j=>j?.id===k),n<5,'等级 0–5 · '+imported.buildings.get(k),
-        d=>game.setBuilding(k,Math.min(5,Math.max(0,n+d))));}
-    const ties=group(grid,'relations','队内关系',true),years=group(grid,'tenure','队龄',true);
+    for(const [id,name] of R.modes)field(maps,{id:'map-'+id,label:name,path:game?.mapPath(id),max:100,write:v=>game.setMap(id,v)});
+    if(game&&!game.state.club.mappool)maps.append(el('p','section-note','首次设置会建立五项默契，其余项从 0 开始。'));
+    const team=group(grid,'team','战队与签约选手');
+    for(const [k,name] of [['cohesion','团队默契'],['reputation','俱乐部声望']])field(team,{id:k,label:name,path:['state','teams',game?.teamId,k],max:100});
+    for(const pl of game?.roster || [])field(team,{id:'morale-'+pl.id,label:pl.name+' · 士气',path:pp(pl.id,'morale'),max:100});
+    const base=group(grid,'base','俱乐部与基地');
+    if(game){
+      const level=game.clubLevel(),jobs=game.jobs();
+      step(base,'club','俱乐部等级',level,level>1,level<10,'目前'+imported.club+'级，等级范围 1–10',d=>game.setLevel(level+d));
+      for(const [k,name] of R.buildings){const n=game.buildingLevel(k);
+        step(base,'building-'+k,name,n,n>0||jobs.some(j=>j?.id===k),n<5,'等级 0–5 · '+imported.buildings.get(k),
+          d=>game.setBuilding(k,Math.min(5,Math.max(0,n+d))));}
+    }else{
+      base.append(el('p','nosquad','导入或新建存档后，可调整俱乐部和建筑等级。'));
+    }
+    const ties=group(grid,'relations','队内关系'),years=group(grid,'tenure','队龄');
     SquadUI.basic(game,ties,years,field,watches,selected,id=>{
       selected=id;const y=scrollY;render();scrollTo(0,y);persist();
     });
@@ -275,25 +280,37 @@ window.OWMobile = (() => {
   }
   function advanced() {
     root.append(el('p','section-note red','直接修改游戏本体的部分数值'));
-    const pl=choosePlayer();
+    const pl=game ? choosePlayer() : null;
     ModeUI.contracts(root,game,pl,changed,render,watches);
+    Extras.advanced(root,game,pl,changed,watches,render);
+    playerAttributes(pl);
     ContractControls.advanced(root, game, pl, changed, watches);
-    if(!pl)return;
+  }
+  function playerAttributes(pl) {
+    if(!pl){
+      const attrs=group(root,'attributes','六项能力');
+      attrs.append(el('p','nosquad','选择签约选手后可修改能力并查看加权值。'));
+      const life=group(root,'life','潜力、疲劳与年龄');
+      Extras.stamina(life,game,null,watches);
+      return;
+    }
     const rating=el('div','score'), number=el('strong');number.id='weighted';
     function score(){number.textContent=game.weighted(pl)?.display ?? '—';} score();watches.push(score);
-    rating.append(el('span','','加权基础能力'),number);root.append(rating);
+    rating.append(el('span','','加权基础能力'),number);
     const grid=el('div','columns');root.append(grid);
-    const a=group(grid,'attributes','六项能力',true);
+    const a=group(grid,'attributes','六项能力');
+    a.append(rating);
     for(const [k,name] of R.attrs)field(a,{id:'attr-'+k,label:name,path:pp(pl.id,'attributes',k),digits:2,max:maxAbility,disabled:!R.weights[pl.role],write:v=>game.setAttribute(pl,k,v)});
     const positions=Object.keys(R.weights);
     help(a,'查看六项能力权重',['能力',...positions.map(k=>R.roles[k])],
       R.attrs.map(([,name],i)=>[name,...positions.map(k=>R.weights[k][i]+'%')]),'按位置加权求和，权重由实机游玩存档反推。');
-    const life=group(grid,'life','潜力、疲劳与年龄',true);
+    const life=group(grid,'life','潜力、疲劳与年龄');
     field(life,{id:'potential',label:'潜力',path:pp(pl.id,'potential'),digits:2,max:maxAbility,sliderMin:0,min:()=>game.weighted(pl)?.min||0,disabled:!R.weights[pl.role],write:v=>game.setPotential(pl,v),watch:true});
     const floor=el('p','caption');const upd=()=>{floor.textContent='当前潜力下限 '+(game.weighted(pl)?.min??'—')+'（加权能力向上取整）';};
     upd();watches.push(upd);life.append(floor);
     field(life,{id:'fatigue',label:'疲劳',path:pp(pl.id,'fatigue'),max:100});
     field(life,{id:'age',label:'年龄（岁）',path:pp(pl.id,'age'),min:1,max:120});
+    Extras.stamina(life,game,pl,watches);
     help(life,'查看年龄与体力上限的关系',['年龄','疲劳基线','体力上限'],['≤25',26,27,28,29,30,31,'≥32'].map((x,i)=>[x,i*5,100-i*5]),'体力 = 100 - 疲劳；对于“老”选手，体力上限会随年龄增大而降低，只修改疲劳值不能提高上限。');
   }
   function heroes() {
@@ -321,8 +338,10 @@ window.OWMobile = (() => {
       mark.innerHTML='<svg viewBox="0 0 50 50" width="48" height="48"><path fill="#ffb347" d="M13 9h24l-4 7H9zm21 11h7L24 42h-8z"/><path fill="white" d="M12 20h16l-4 6H9zm-1 10h10l-4 6H8z"/></svg>';
       const button=el('button','modal-action','导入存档');button.onclick=()=>send('import');
       block.append(mark,el('h2','','导入俱乐部存档'),el('p','','粘贴游戏云码或 OWEM1. 长码，也可以选择 TXT 文件。'),button);root.append(block);
-      if(section==='advanced') ModeUI.contracts(root,null,null);
-      if(section==='heroes') HeroUI.mount(root,null,null,changed,watches);
+      if(section==='basic'){basic();Extras.basic(root,null,changed,watches);}
+      else if(section==='advanced') advanced();
+      else if(section==='heroes') HeroUI.mount(root,null,null,changed,watches);
+      else if(section==='market') MarketUI.mount(root,null,changed);
       return;
     }
     const meta=el('div','meta');meta.append(el('strong','',game.clubName),el('span','','第 '+(game.state.week??'—')+' 周'));root.append(meta);
@@ -341,8 +360,8 @@ window.OWMobile = (() => {
       finishInput();try{game.maximizePage(section);}catch(e){feedback(e.message);return;}render();changed();
       feedback('已应用到'+({basic:'基础修改',advanced:'进阶修改',heroes:'英雄熟练度',mode:ModeRules.describe(game)[0]})[section]+'。');
     };
-    meta.append(maximize);
-    if(section==='basic')basic();else if(section==='advanced')advanced();else if(section==='mode')ModeUI.mode(root,game,changed,heading);else heroes();
+    if(section!=='market')meta.append(maximize);
+    if(section==='basic'){basic();Extras.basic(root,game,changed,watches);}else if(section==='market')MarketUI.mount(root,game,changed);else if(section==='advanced')advanced();else if(section==='mode')ModeUI.mode(root,game,changed,heading);else heroes();
   }
   function exportSave() {
     finishInput();
@@ -350,6 +369,7 @@ window.OWMobile = (() => {
     if(game.potentialConflicts.size)throw Error('请先将所改选手的加权能力调到 '+maxAbility+' 以内。');
     ModeRules.validate(game);
     const json = game.doc.serialize();
+    R.validateRecord(JSON.parse(json));
     return {code:json === game.doc.text ? originalCode : ArchiveCodec.pack(json),...brief()};
   }
   function bytes(code,format) {
@@ -360,8 +380,8 @@ window.OWMobile = (() => {
     return result.join('');
   }
   function setSize(pt){if(Number.isFinite(pt)&&pt>0)document.documentElement.style.setProperty('--type-size',Math.max(13,pt-2)+'px');}
-  document.addEventListener('focusin',e=>{if(e.target.matches('.num,.search'))send('keyboard',{active:true});});
-  document.addEventListener('focusout',()=>setTimeout(()=>send('keyboard',{active:!!document.activeElement?.matches('.num,.search')}),0));
+  document.addEventListener('focusin',e=>{if(e.target.matches('.num,.search,.ext-body input,.market input'))send('keyboard',{active:true});});
+  document.addEventListener('focusout',()=>setTimeout(()=>send('keyboard',{active:!!document.activeElement?.matches('.num,.search,.ext-body input,.market input')}),0));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)finishInput();});
   const noticesToggle = document.getElementById('toggle-notices');
   const noticesList = document.getElementById('save-notices-list');
@@ -377,6 +397,10 @@ window.OWMobile = (() => {
     feedback('已载入新建的首周存档。');
   });
   render();
-  return {load,importCode,changePage,finishInput,exportSave,bytes,setSize,brief};
+  function originalSave() {
+    const summary=ArchiveCodec.unpack(originalCode).data.summary;
+    return {code:originalCode,club:'原码_'+summary.clubName,week:summary.week??game.state.week,original:true};
+  }
+  return {originalSave,load,importCode,changePage,finishInput,exportSave,bytes,setSize,brief};
 })();
 window.webkit?.messageHandlers?.editor?.postMessage({kind:'ready'});

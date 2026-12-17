@@ -15,7 +15,7 @@ const ToyInputSafety = (() => {
 
   async function checkTeam(name, short) {
     if (!name || !short) throw new Error('请填写战队名称和简称。');
-    const panels = ['console','career-form','tab-basic','tab-advanced','tab-heroes','tab-mode','panel'].map(byId);
+    const panels = ['console','career-form','tab-basic','tab-advanced','tab-heroes','tab-mode','tab-market','panel'].map(byId);
     const locked = panels.map(node => node.inert);
     const status = byId('career-status');
     status.textContent = '正在通过 B 站检测队名和简称…';
@@ -34,6 +34,7 @@ const ToyInputSafety = (() => {
       throw new Error(unavailable);
     } finally {
       clearTimeout(timer);
+      status.textContent='';
       panels.forEach((node, i) => { node.inert = locked[i]; });
     }
     if (result?.status === 'rejected') throw new Error('队名或简称未通过 B 站内容检测，请修改后再试。');

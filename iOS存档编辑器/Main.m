@@ -25,6 +25,8 @@ typedef void (^OWResult)(id value, NSString *error);
 - (void)finish;
 - (void)showImporter;
 - (void)showExporter;
+- (void)showOriginal;
+- (void)showExportSheet:(BOOL)original;
 - (void)loadCode:(NSString *)code from:(OWCodeSheet *)sheet;
 - (void)shareCode:(NSString *)code format:(NSString *)format info:(NSDictionary *)info from:(OWCodeSheet *)sheet;
 @end
@@ -124,7 +126,7 @@ static NSString *OWContinuousCode(NSString *display) {
 }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = self.exporting ? @"导出存档" : @"导入存档";
+    self.title = self.exporting ? ([self.info[@"original"] boolValue] ? @"另存导入的原码" : @"导出存档") : @"导入存档";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc]
         initWithBarButtonSystemItem:self.exporting ? UIBarButtonSystemItemDone : UIBarButtonSystemItemCancel
@@ -517,10 +519,12 @@ static NSString *OWContinuousCode(NSString *display) {
         }];
     }];
 }
-- (void)showExporter {
+- (void)showExporter { [self showExportSheet:NO]; }
+- (void)showOriginal { [self showExportSheet:YES]; }
+- (void)showExportSheet:(BOOL)original {
     if(!self.ready || !self.hasSave || self.busy || self.pane.presentedViewController) return;
     [self finish];[self setBusyState:YES];
-    [self call:@"OWMobile.exportSave()" args:nil done:^(id info,NSString *error) {
+    [self call:(original ? @"OWMobile.originalSave()" : @"OWMobile.exportSave()") args:nil done:^(id info,NSString *error) {
         [self setBusyState:NO];
         if(error || ![info isKindOfClass:NSDictionary.class] || ![info[@"code"] isKindOfClass:NSString.class]) {OWAlert(self.pane,@"导出失败",error ?: @"没有取得存档码。");return;}
         OWCodeSheet *sheet=[OWCodeSheet new];sheet.exporting=YES;sheet.code=info[@"code"];sheet.info=info;
@@ -571,11 +575,14 @@ static NSString *OWContinuousCode(NSString *display) {
     import.enabled=self.workspace.ready && !self.workspace.busy;
     self.navigationItem.leftBarButtonItem=import;
     if(self.editingNumber) {
-        self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithTitle:@"完成输入" style:UIBarButtonItemStyleDone target:self.workspace action:@selector(finish)];
+        self.navigationItem.rightBarButtonItems=@[[[UIBarButtonItem alloc] initWithTitle:@"完成输入" style:UIBarButtonItemStyleDone target:self.workspace action:@selector(finish)]];
     } else {
         UIBarButtonItem *out=[[UIBarButtonItem alloc] initWithTitle:@"导出" style:UIBarButtonItemStyleDone target:self.workspace action:@selector(showExporter)];
         out.enabled=self.workspace.ready && self.workspace.hasSave && !self.workspace.busy;
-        self.navigationItem.rightBarButtonItem=out;
+        UIBarButtonItem *original=[[UIBarButtonItem alloc] initWithTitle:@"原码" style:UIBarButtonItemStylePlain target:self.workspace action:@selector(showOriginal)];
+        original.accessibilityLabel=@"另存导入的原码";
+        original.enabled=out.enabled;
+        self.navigationItem.rightBarButtonItems=@[out, original];
     }
 }
 @end
@@ -590,7 +597,7 @@ static NSString *OWContinuousCode(NSString *display) {
     if(![scene isKindOfClass:UIWindowScene.class])return;
     self.workspace=[OWWorkspace new];
     NSMutableArray *tabs=[NSMutableArray array];
-    NSArray *pages=@[@[@"basic",@"基础修改",@"slider.horizontal.3"],@[@"advanced",@"进阶修改",@"person.crop.rectangle"],@[@"heroes",@"英雄熟练度",@"scope"],@[@"mode",@"模式专属修改",@"trophy"]];
+    NSArray *pages=@[@[@"basic",@"基础修改",@"slider.horizontal.3"],@[@"advanced",@"进阶修改",@"person.crop.rectangle"],@[@"heroes",@"英雄熟练度",@"scope"],@[@"mode",@"模式专属修改",@"trophy"],@[@"market",@"转会市场",@"arrow.left.arrow.right"]];
     for(NSArray *page in pages) {
         OWPane *p=[OWPane new];p.workspace=self.workspace;p.section=page[0];p.title=page[1];
         UINavigationController *n=[[UINavigationController alloc] initWithRootViewController:p];

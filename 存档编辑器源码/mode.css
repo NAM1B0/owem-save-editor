@@ -132,7 +132,9 @@
   min-height: 40px;
   text-overflow: ellipsis;
 }
-.mx-contracts :is(select, input):disabled {
+.mx-contracts :is(select, input):disabled,
+.ext-fold :is(select, input):disabled,
+.market :is(select, input):disabled {
   cursor: default;
   color: var(--mx-muted);
   opacity: .72;

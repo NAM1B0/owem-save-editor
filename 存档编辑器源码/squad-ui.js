@@ -7,11 +7,11 @@ const SquadUI = (() => {
   const help = {
     mastery: ['英雄熟练度的三套上限',
       ['每周训练 · 最高 107', '训练前的六项能力按位置加权，不取整再加 8，就是本周成长上限。基础能力 96.5 时可练到 104.5。除休息外，训练只提升当前熟练度最高的四个英雄。已有数值高于成长上限时，普通训练会保留原值。'],
-      ['剧情加练 · 写入上限 99', '只要避开直接修改该英雄熟练度的剧情选项，日常训练和比赛就能保留超过 99 的原值。遇到事件本身不会扣分。实测在「训练赛手感火热」中，回声 107 选择「围绕该英雄加练」会降到 99，选择「保持全队均衡」仍为 107。其他英雄不受这次加练影响。'],
-      ['比赛修正 · 有修正时最高 100', '选英雄界面显示存档值四舍五入后的整数。开赛时，韩国赛区加 2，其他赛区加 0，再叠加选手临时状态。合计为 0 时直接使用原值，否则将修正后的数值限制在 1–100。正面状态也可能使超过 100 的数值临时降低，赛后不会写回。', ['存档值','赛区及状态','比赛用值'], [
-        ['107','国服，无状态','107'],['107','国服，手感 +3','100'],['107','韩国 +2','100'],['107','韩国 +2，状态 −2','107']
+      ['剧情加练 · 保留高值', '正向加练仍受剧情额度限制。上限取 99、当前未取整基础能力加 8、该英雄原熟练度三者中的最大值。回声 107 选择「围绕该英雄加练」仍为 107。负向事件仍可能扣减。'],
+      ['比赛修正 · 可超过 100', '韩国赛区加 2，再叠加临时状态，缺阵减 8。合计为 0 时使用原值，否则相加后最低 1。主选和备选都适用，赛后不写回，六维另有上限。', ['存档值','赛区及状态','比赛用值'], [
+        ['107','国服，无状态','107'],['107','国服，手感 +3','110'],['107','韩国 +2','109'],['107','韩国 +2，状态 −2','107']
       ]],
-      ['编辑与更新', '编辑器可输入 0–999，最高保留 14 位小数。999 是编辑器允许填写的最大值。游戏版本更新若重算某名选手的数值，其英雄熟练度也可能被重算至 99 以内。建议保留原存档。']
+      ['编辑与更新', '编辑器可输入 0–999，最高保留 14 位小数。游戏更新资料时，能力下调、取整或转位置重建英雄池仍可能改变数值。建议保留原码。']
     ],
     relations: ['队内关系的影响',
       ['关系值从哪里来', '同一对选手共用一个数值。历史同队、国家队或执教经历提供最高 45 点。共同效力每周增加 0.6，最多 30 点，再加剧情修正，总值限制在 −100 至 100。游戏指定的部分组合始终为 0。'],
@@ -177,16 +177,61 @@ const SquadUI = (() => {
     return input;
   }
   function renewal(parent,g,pl,sync,watches) {
-    const {el,box,group,row,value,note,button,attempt,confirmAction}=ModeUI.controls;
+    const {el,contractBox,group,row,value,note,button,attempt,confirmAction}=ModeUI.controls;
     const root=group(parent,'mx sq-renewal');
     const id=pl?.id, p=pl && g.state.players[id];
     const locked=!p?.contract || !!p.contract.temp || CareerSetup.lastDeal(p,id);
     const summary=group(root);
-    const talkBox=box(summary,'续约谈判',pl?.name || '—');
-    const past=box(summary,'往昔情谊',pl?.name || '—');
+    const talkBox=contractBox(summary,'续约谈判',pl?.name || '—');
+    const past=contractBox(summary,'往昔情谊',pl?.name || '—');
     past.querySelector('h3').append(guide('appeal'));
     const a=group(talkBox,'sq-talk'), b=group(past,'sq-appeals');
     const options=group(root,'mx-grid sq-choices');
+    function drawChoices(drafts,used,now) {
+      const choices=[];
+      for (const [key,label] of Object.entries(S.angles)) {
+        const badge=locked ? (!g?'未导入':!pl?'暂无选手':'不可续约') : used?.angle===key?'本季已用':'';
+        const card=contractBox(options,label,badge);
+        const result=value(card,'当前成功率','—');
+        const floorLabel=el('span','','解锁条件'), floor=el('strong','mx-value',S.requirements[key]);
+        group(card,'mx-row').append(floorLabel,floor);
+        const set=button('将士气调整至成功所需最低值',locked?null:()=>change(()=>S.setMinimum(g,pl,key)),locked);
+        set.setAttribute('aria-label',label+' · 将士气调整至成功所需最低值');
+        group(card,'mx-actions').append(set);
+        if (!locked) {
+          const live=value(now,label+'成功率','');
+          choices.push({key,result,floorLabel,floor,set,live});
+        }
+        for (const [outcome,title,min,max] of [['success','成功加成',0,999],['failure','失败加成',-999,0]]) {
+          const cfg=drafts?.[key];
+          const field=integerInput(label+title,cfg?.[outcome] ?? '—',min,max,n=>{
+            if (locked) return false;
+            cfg[outcome]=n;
+            if (used?.angle===key && (used.value>0?'success':'failure')===outcome) {
+              return attempt(card,()=>{
+                S.writeAppeal(g,id,key,outcome,n);
+                b.querySelector('.mx-value').textContent=label+' · '+(n>0?'已打动':'未打动')+'（'+signed(n)+'）';
+                sync(false);
+              });
+            }
+            sync(false);
+          });
+          const item=group(card,'mx-row sq-bonus');
+          const text=el('label','',title);
+          text.htmlFor=field.id='appeal-'+key+'-'+outcome;
+          const apply=button('写入',locked?null:()=>{
+            const n=cfg[outcome];
+            confirmAction('写入'+label+title+'？',
+              '本赛季仅保存一项。将写入 '+signed(n)+' 点续约意向，'+(used?'替换当前记录。':'并占用本季机会。')+
+              '仅修改记录，谈判耐心和报价不变。'+(n===0?'游戏把 0 视为未打动。':''),'确认写入',()=>change(()=>S.writeAppeal(g,id,key,outcome,n)));
+          },locked);
+          field.disabled=locked;
+          apply.setAttribute('aria-label','写入'+label+title);
+          item.append(text,field,apply);
+        }
+      }
+      return choices;
+    }
     if (locked) {
       for (const key of ['本周续约底线','谈判耐心']) value(a,key,'—');
       switchRow(a,'提前续约资格','—',false,true);
@@ -196,6 +241,7 @@ const SquadUI = (() => {
       value(b,'本赛季使用情况','—');
       value(b,'所需最低成功率','—');
       b.append(note('三种往昔情谊每名选手每赛季共用一次机会。'));
+      drawChoices();
       return;
     }
     const records=(g.appealDrafts ??= {});
@@ -255,42 +301,7 @@ const SquadUI = (() => {
       const promise=note('');b.append(promise);
       const now=group(b,'sq-forecast');
       const warning=note('',true);b.append(warning);
-      const choices=[];
-      for (const [key,label] of Object.entries(S.angles)) {
-        const card=box(options,label,used?.angle===key?'本季已用':'');
-        const result=value(card,'当前成功率','');
-        const floor=value(card,'成功所需最低士气','');
-        const set=button('将士气调整至成功所需最低值',()=>change(()=>S.setMinimum(g,pl,key)));
-        set.setAttribute('aria-label',label+' · 将士气调整至成功所需最低值');
-        group(card,'mx-actions').append(set);
-        const live=value(now,label+'成功率','');
-        choices.push({key,result,floor,set,live});
-        for (const [outcome,title,min,max] of [['success','成功加成',0,999],['failure','失败加成',-999,0]]) {
-          const cfg=drafts[key];
-          const field=integerInput(label+title,cfg[outcome],min,max,n=>{
-            cfg[outcome]=n;
-            if (used?.angle===key && (used.value>0?'success':'failure')===outcome) {
-              return attempt(card,()=>{
-                S.writeAppeal(g,id,key,outcome,n);
-                b.querySelector('.mx-value').textContent=label+' · '+(n>0?'已打动':'未打动')+'（'+signed(n)+'）';
-                sync(false);
-              });
-            }
-            sync(false);
-          });
-          const item=group(card,'mx-row sq-bonus');
-          const text=el('label','',title);
-          text.htmlFor=field.id='appeal-'+key+'-'+outcome;
-          const apply=button('写入',()=>{
-            const n=cfg[outcome];
-            confirmAction('写入'+label+title+'？',
-              '本赛季仅保存一项。将写入 '+signed(n)+' 点续约意向，'+(used?'替换当前记录。':'并占用本季机会。')+
-              '仅修改记录，谈判耐心和报价不变。'+(n===0?'游戏把 0 视为未打动。':''),'确认写入',()=>change(()=>S.writeAppeal(g,id,key,outcome,n)));
-          });
-          apply.setAttribute('aria-label','写入'+label+title);
-          item.append(text,field,apply);
-        }
-      }
+      const choices=drawChoices(drafts,used,now);
       refreshForecast=()=>{
         const v=S.preview(g,pl);
         actual.textContent=signed(v.team)+' / '+signed(Math.max(-10,Math.min(10,Math.round(v.team+S.intent(g,id)))));
@@ -303,6 +314,7 @@ const SquadUI = (() => {
         for (const x of choices) {
           const o=v.options.find(o=>o.key===x.key);
           x.result.textContent=o.open?pct(o.chance):'未解锁';
+          x.floorLabel.textContent=o.open?'成功所需最低士气':'解锁条件';
           x.floor.textContent=!o.open?o.requirement:o.minimum===null?'士气满值仍无法成功':String(o.minimum);
           x.live.textContent=o.open?pct(o.chance)+' · '+(o.passes?'成功':'失败'):'未解锁';
           x.live.classList.toggle('mx-warning',o.open&&!o.passes);
@@ -314,7 +326,7 @@ const SquadUI = (() => {
     }
     draw();
     watches.push(()=>refreshForecast());
-    root.append(note('成功加成范围 0 至 999，失败加成范围 −999 至 0。当前已用项的加成修改后直接生效，其余数值为预设。点击「写入」会替换本季唯一记录，游戏按正值判断成功，0 视为未打动。'));
+    past.append(note('成功加成范围 0 至 999，失败加成范围 −999 至 0。当前已用项的加成修改后直接生效，其余数值为预设。点击「写入」会替换本季唯一记录，游戏按正值判断成功，0 视为未打动。'));
     return draw;
   }
   return {basic,earlySwitch,renewal,guide};
