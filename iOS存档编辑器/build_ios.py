@@ -19,7 +19,7 @@ DESKTOP = HERE.parent / "存档编辑器源码"
 BUNDLE_ID = "io.github.nam1b0.owemsaveeditor"
 EXECUTABLE = "OWEMEditor"
 VERSION = "1.0.8"
-BUILD_NUMBER = "24"
+BUILD_NUMBER = "25"
 FRAMEWORKS = ("UIKit", "Foundation", "WebKit", "UniformTypeIdentifiers", "CoreGraphics")
 
 

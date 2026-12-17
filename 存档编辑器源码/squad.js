@@ -1,4 +1,4 @@
-/* v0.14.70. Read pending SourceJSON edits so the contract and roster pages agree
+/* Read pending SourceJSON edits so the contract and roster pages agree
    before export and when an iOS draft is reopened. */
 const Squad = (() => {
   'use strict';

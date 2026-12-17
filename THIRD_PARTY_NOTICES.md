@@ -5,4 +5,4 @@
 
 本项目由玩家独立开发。
 
-选手名册和首周模板根据游戏 v0.14.69 的公开名册和新建生涯整理，已核对 v0.14.70 的六个赛区开局。选手名册原始资料来自 Liquipedia Overwatch，文本采用 CC BY-SA 3.0 许可。构建数据保留了选手显示名和影响开局签约报价的分类。计算队内关系还使用了公开名册和关系数据整理出的历史关系基准、固定组合及同队赛季信息。[原游戏](https://www.bilibili.com/toy/lp3mYlLgix06CRkk) · [Liquipedia Overwatch](https://liquipedia.net/overwatch/) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+选手名册取自游戏公开图鉴，已核对当前版本开局，原始资料由 Liquipedia Overwatch 提供。名册文本采用 CC BY-SA 3.0 许可。首周模板按六个赛区的新建生涯整理。构建数据保留了选手显示名和影响开局签约报价的分类。计算队内关系还使用了公开名册和关系数据整理出的历史关系基准、固定组合及同队赛季信息。[原游戏](https://www.bilibili.com/toy/lp3mYlLgix06CRkk) · [Liquipedia Overwatch](https://liquipedia.net/overwatch/) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)

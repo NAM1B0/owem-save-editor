@@ -1,4 +1,4 @@
-/* Shared v0.14.70 calculations. Read pending numeric edits, never serialize a
+/* Shared season calculations. Read pending numeric edits, never serialize a
    reconstructed world. Contract/lineup leaves are mirrored for existing controls. */
 const Season = (() => {
   'use strict';

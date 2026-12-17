@@ -1,4 +1,4 @@
-/* Save-specific rules verified against game 0.14.70. All writes go through SourceJSON. */
+/* Save-specific rules. All writes go through SourceJSON. */
 const ModeRules = (() => {
   'use strict';
   const { playerPath: pp, clubPath: cp } = EditorModel;

@@ -2489,7 +2489,7 @@ dialog.sq-help {width:min(590px,94vw);padding:0 18px 16px;color:var(--mx-fg)}
       <p class="career-note">生成后可继续调整资金、物资、默契、声望、俱乐部和建筑等级、能力、潜力与英雄熟练度等。</p>
       <button type="submit" id="career-create" class="button primary">生成并载入首周存档</button>
       <span role="status" id="career-status"></span>
-      <small class="career-credit">选手名册取自游戏 v0.14.69 图鉴，已核对 v0.14.70 开局，原始资料由 <a href="https://liquipedia.net/overwatch/" target="_blank" rel="noopener noreferrer">Liquipedia Overwatch</a> 提供（<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>）。</small>
+      <small class="career-credit">选手名册取自游戏公开图鉴，已核对当前版本开局，原始资料由 <a href="https://liquipedia.net/overwatch/" target="_blank" rel="noopener noreferrer">Liquipedia Overwatch</a> 提供。 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></small>
     </form>
   </details>
   <div id="feedback" role="status" aria-live="polite"></div>
@@ -4306,7 +4306,7 @@ const Contracts = (() => {
   return {storage,advanced};
 })();
 </script>
-<script>/* Save-specific rules verified against game 0.14.70. All writes go through SourceJSON. */
+<script>/* Save-specific rules. All writes go through SourceJSON. */
 const ModeRules = (() => {
   'use strict';
   const { playerPath: pp, clubPath: cp } = EditorModel;
@@ -4946,7 +4946,7 @@ const ModeRules = (() => {
   };
 })();
 </script>
-<script>/* v0.14.70. Read pending SourceJSON edits so the contract and roster pages agree
+<script>/* Read pending SourceJSON edits so the contract and roster pages agree
    before export and when an iOS draft is reopened. */
 const Squad = (() => {
   'use strict';
@@ -6728,7 +6728,7 @@ const SquadUI = (() => {
   return {mount};
 })();
 </script>
-<script>/* Shared v0.14.70 calculations. Read pending numeric edits, never serialize a
+<script>/* Shared season calculations. Read pending numeric edits, never serialize a
    reconstructed world. Contract/lineup leaves are mirrored for existing controls. */
 const Season = (() => {
   'use strict';
