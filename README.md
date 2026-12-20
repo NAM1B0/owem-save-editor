@@ -1,12 +1,12 @@
 # 守望电竞经理存档编辑器
 
-用于《守望先锋电竞经理》的存档编辑器，1.0.9 适配游戏 v0.14.72（iOS 构建 27）。可以导入游戏云码或 `OWEM1.` 长码，也可以从第一周创建新存档。
+用于《守望先锋电竞经理》的存档编辑器，1.0.9 适配游戏 v0.14.72。可以导入游戏云存档码或 `OWEM1.` 长码，也可以从第一周创建新存档。
 
 ## 下载与使用
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
 - **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[前往发布页下载 iOS 版 IPA](https://github.com/NAM1B0/owem-save-editor/releases/latest)
-- **B 站 Toy 版**。可在浏览器或 B 站 App 中使用。在线版单独更新。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
+- **B 站 Toy 版**。可在浏览器或 B 站 App 中使用。在线版单独更新，目前版本为1.0.5。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
 
 ## 离线使用与网络权限
 
