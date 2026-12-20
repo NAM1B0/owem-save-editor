@@ -2449,6 +2449,7 @@ dialog.sq-help {width:min(590px,94vw);padding:0 18px 16px;color:var(--mx-fg)}
 <section class="save-notices" aria-labelledby="save-notices-title">
         <div class="save-notices-heading">
           <h2 id="save-notices-title">重要说明</h2>
+          <small>适配游戏 v0.14.72</small>
           <button type="button" id="toggle-notices" aria-expanded="true" aria-controls="save-notices-list">收起</button>
         </div>
         <ol id="save-notices-list">
@@ -7837,7 +7838,7 @@ const Season = (() => {
             (1 + 0.25 * (s.goals?.difficulty || 0))
         )
       : 0;
-    // v0.14.71 charges each extra import at its rank times the rounded
+    // v0.14.72 charges each extra import at its rank times the rounded
     // domestic ask, before any overseas price multiplier.
     const extraRank = imports + 1 - 2;
     const extraImportFee = foreign && extraRank > 0 ? Math.max(1, Math.round(domestic) * extraRank) : 0;
@@ -7874,7 +7875,7 @@ const Season = (() => {
   };
 })();
 </script>
-<script>/* Read-only transfer reminders for game v0.14.71. These describe consequences
+<script>/* Read-only transfer reminders for game v0.14.72. These describe consequences
    of a successful signing, not eligibility checks or quotes for a new deal. */
 const Signing = (() => {
   'use strict';
@@ -8495,7 +8496,7 @@ const Sponsor = (() => {
   };
 })();
 </script>
-<script>/* v0.14.71. The season-only choice lives in the editor, never in the save.
+<script>/* v0.14.72. The season-only choice lives in the editor, never in the save.
    The end-of-season draw uses the game's exemption list, which is different
    from both the import quota and the overseas pricing list. */
 const Retirement = (() => {

@@ -1,4 +1,4 @@
-/* Read-only transfer reminders for game v0.14.71. These describe consequences
+/* Read-only transfer reminders for game v0.14.72. These describe consequences
    of a successful signing, not eligibility checks or quotes for a new deal. */
 const Signing = (() => {
   'use strict';

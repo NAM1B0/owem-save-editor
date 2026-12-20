@@ -246,7 +246,7 @@ const Season = (() => {
             (1 + 0.25 * (s.goals?.difficulty || 0))
         )
       : 0;
-    // v0.14.71 charges each extra import at its rank times the rounded
+    // v0.14.72 charges each extra import at its rank times the rounded
     // domestic ask, before any overseas price multiplier.
     const extraRank = imports + 1 - 2;
     const extraImportFee = foreign && extraRank > 0 ? Math.max(1, Math.round(domestic) * extraRank) : 0;
