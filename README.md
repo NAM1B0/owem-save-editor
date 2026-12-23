@@ -1,18 +1,24 @@
 # 守望电竞经理存档编辑器
 
-用于《守望先锋电竞经理》的存档编辑器，1.0.9 适配游戏 v0.14.72。可以导入游戏云存档码或 `OWEM1.` 长码，也可以从第一周创建新存档。
+用于《守望先锋电竞经理》的存档编辑器，1.0.10 适配游戏 v0.14.73。可以导入游戏云存档码或 `OWEM1.` 长码，也可以从第一周创建新存档。
 
 ## 下载与使用
 
 - **HTML 版**。用 Chrome 或 Edge 打开下载的文件，粘贴存档码并点击「导入存档」。编辑完成后点击「导出存档码」，即可全选复制或保存为 TXT、DOCX。[下载单文件 HTML](https://github.com/NAM1B0/owem-save-editor/releases/latest/download/owem-save-editor.html)
 - **iOS 版**。支持 iOS 16 及以上版本，可用 AltStore Classic 或 Sideloadly 签名侧载。打开应用后可以粘贴存档码或选取 TXT。编辑完成后点「导出」，可全选复制或分享 TXT、DOCX。[前往发布页下载 iOS 版 IPA](https://github.com/NAM1B0/owem-save-editor/releases/latest)
-- **B 站 Toy 版**。可在浏览器或 B 站 App 中使用。在线版单独更新，目前版本为1.0.5。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
+- **B 站 Toy 版**。可在浏览器或 B 站 App 中使用。在线版单独更新，目前版本为 1.0.5。[打开存档编辑器](https://www.bilibili.com/toy/le5nbWXNYX)
 
 ## 离线使用与网络权限
 
 先在游戏中为当前进度导出云码，再粘贴到编辑器。编辑器向原游戏云服务取回该次导出对应的长码。修改后，将导出的长码粘回游戏即可。游戏直接导入长码时也会整理早期邮件、生涯日志和比赛明细。网页点「另存导入的原码」下载 TXT，iOS 点右上角「原码」复制或分享。重新导入或新建时会替换本次原码。云码仅能保留服务器实际返回的内容。
 
 长码的导入、修改和导出都在本地完成。iOS 版首次打开时会尝试连接游戏云服务器。如果 iOS 弹出「允许使用 WLAN 与行动数据」的提示，请选择「允许」。
+
+## 队名预设与跨设备导入
+
+1.0.10 在「新建首周存档」和「基础修改 → 战队信息」提供游戏全部 48 组队名预设。选定队名后自动填入简称。新建存档默认使用「零度 · ZRO」。
+
+自定义队名或简称会触发游戏的名称检测。**使用浏览器打开游戏时，即使 B 站 App 已登录，也要在该浏览器里登录 B 站。** 如果提示「暂时无法检测战队名称」，请确认登录状态并稍后重试。若仍无法导入，先备份原码，在「基础修改 → 战队信息」选择同一组预设的队名与简称，点击「应用战队信息」，再导出长码并导入游戏。
 
 ## 新建首周存档
 
@@ -44,7 +50,7 @@
 
 经理生涯选择「薪资红线」后，可查看待处理的加薪申请、全部同意后的年薪总额，以及相对约定上限的余额或超额。「不事买断」显示当前条款状态。传承点预估列出正赛资格和五年任期奖励，未达成时显示 +0。
 
-### 1.0.9 签约与复出
+### 1.0.10 签约与复出
 
 在「转会市场」选择一名选手。签约限制会列出当前无法交易的原因。签约提醒会说明可能影响的条款、外援费用、名单名额、竞争报价、任务、成就和剧情。点击问号可查看详情。
 
@@ -90,7 +96,7 @@
 
 「自动调整熟练度」默认关闭。开启后，只提高排不到指定位次的英雄。第一位不足时，将其提升到该选手英雄池的最高值并向上取整。第二至第六位不足时，补到前一位的熟练度，保留小数。例如第三位为 97.25，指定熟练度为 66 的英雄排第四时，若需要调整，就只把它提升到 97.25。
 
-游戏 v0.14.72 的普通训练成长上限为训练前未取整基础能力加 8，正常最高 107。正向剧情加练会保留已有高值。比赛熟练度修正可以超过 100，赛后不写回。负向剧情、资料下调及转位置仍可能改变原值。展开「熟练度换算」可查看当前选手的训练、剧情上限及比赛用值。
+游戏 v0.14.73 的普通训练成长上限为训练前未取整基础能力加 8，正常最高 107。正向剧情加练会保留已有高值。比赛熟练度修正可以超过 100，赛后不写回。负向剧情、资料下调及转位置仍可能改变原值。展开「熟练度换算」可查看当前选手的训练、剧情上限及比赛用值。
 
 ### 队内关系、队龄和续约
 
@@ -128,13 +134,13 @@ python 存档编辑器源码/build.py
 xcrun --sdk iphoneos --show-sdk-path
 python3 -m venv .venv
 .venv/bin/python -m pip install Pillow
-.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.9.ipa
-.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.9.ipa
+.venv/bin/python iOS存档编辑器/build_ios.py --out owem-save-editor-ios-1.0.10.ipa
+.venv/bin/python iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.10.ipa
 ```
 
 ### Windows 交叉构建
 
-准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。1.0.9 使用 iPhoneOS 16.5 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0 构建。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
+准备 Python 3 和 iPhoneOS 设备 SDK。SDK 中的框架头文件和 `.tbd` 链接存根需要能在 Windows 上读取。1.0.10 使用 iPhoneOS 16.5 SDK、Zig 0.13.0、LLD 18.1.8 和 apple-codesign 0.29.0 构建。[Zig](https://ziglang.org/download/) · [LLD 文档](https://releases.llvm.org/18.1.8/tools/lld/docs/) · [apple-codesign](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0)
 
 在仓库根目录运行下面的 PowerShell 命令，将工具和 SDK 路径改为本机实际路径。如果 LLVM 构建依赖额外的 DLL，也要让系统能找到这些 DLL。
 
@@ -146,8 +152,8 @@ python -m venv .venv
   --zig "C:\toolchains\zig\zig.exe" `
   --ld64 "C:\toolchains\llvm\ld64.lld.exe" `
   --rcodesign "C:\toolchains\rcodesign.exe" `
-  --out owem-save-editor-ios-1.0.9.ipa
-& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.9.ipa
+  --out owem-save-editor-ios-1.0.10.ipa
+& .\.venv\Scripts\python.exe iOS存档编辑器/verify_ipa.py owem-save-editor-ios-1.0.10.ipa
 ```
 
 生成的 IPA 面向 iOS 16 及以上版本。安装时由 AltStore Classic 或 Sideloadly 使用你的 Apple 账号重新签名。

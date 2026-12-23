@@ -18,8 +18,8 @@ HERE = Path(__file__).resolve().parent
 DESKTOP = HERE.parent / "存档编辑器源码"
 BUNDLE_ID = "io.github.nam1b0.owemsaveeditor"
 EXECUTABLE = "OWEMEditor"
-VERSION = "1.0.9"
-BUILD_NUMBER = "27"
+VERSION = "1.0.10"
+BUILD_NUMBER = "28"
 FRAMEWORKS = ("UIKit", "Foundation", "WebKit", "UniformTypeIdentifiers", "CoreGraphics")
 
 

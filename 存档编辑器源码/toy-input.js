@@ -29,7 +29,7 @@ const ToyInputSafety = (() => {
     } catch (error) {
       if (Number(error?.code) === 307044) throw new Error('名称检测请求过于频繁，请稍后重试或选择预设队名。');
       if (error?.type === 'not_logged_in' || Number(error?.code) === -101)
-        throw new Error('请先登录 B 站再使用自定义队名，或选择预设队名。');
+        throw new Error('请先登录 B 站，或改用预设队名。用浏览器打开时，请在当前浏览器里登录 B 站。');
       if (error?.type === 'unsupported' || error?.message === unsupported) throw new Error(unsupported);
       throw new Error(unavailable);
     } finally {

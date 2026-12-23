@@ -1,4 +1,4 @@
-/* v0.14.72. The season-only choice lives in the editor, never in the save.
+/* v0.14.73. The season-only choice lives in the editor, never in the save.
    The end-of-season draw uses the game's exemption list, which is different
    from both the import quota and the overseas pricing list. */
 const Retirement = (() => {

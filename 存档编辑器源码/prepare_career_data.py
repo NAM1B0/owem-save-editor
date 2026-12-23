@@ -5,7 +5,7 @@ summary/state pair or a single-record database export), world-data.txt
 (data/world.json.js) and bonds-data.txt (story/bonds.json.js).
 No session or cloud data is used.
 
-The six regional templates use the original opening snapshots (57118bfc). Validated against v0.14.72 (55c95634).
+The six regional templates use the original opening snapshots (57118bfc). Validated against v0.14.73 (2ca3e35e).
 https://www.bilibili.com/toy/lp3mYlLgix06CRkk
 The public roster credits Liquipedia Overwatch (CC BY-SA 3.0 for text).
 We retain display handles, overseas pricing and domestic roster eligibility.
@@ -95,7 +95,7 @@ def country_groups(world):
     aliases = {"cn": "china", "tw": "taiwan", "hk": "hong kong", "mo": "macau",
                "kr": "south korea", "korea": "south korea", "jp": "japan",
                "au": "australia", "us": "united states", "usa": "united states", "th": "thailand"}
-    # v0.14.72 still applies these country corrections after loading the base roster.
+    # v0.14.73 still applies these country corrections after loading the base roster.
     overrides = {"rs-1i1ein7": "china", "rs-1i95ryq": "china"}
     groups = {}
     for p in world["players"] + world.get("owl", []):

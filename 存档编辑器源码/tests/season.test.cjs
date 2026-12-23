@@ -59,6 +59,33 @@ function fixture() {
 function game() {
   return model(fixture());
 }
+test('48 组队名和简称成对识别，应用预设时同步写入摘要和本队', () => {
+  const pairs = Object.entries(K.presets);
+  assert.equal(pairs.length,48);
+  assert.equal(new Set(pairs.map(([,short])=>short)).size,48);
+  assert.equal(K.presets['零度'],'ZRO');
+  assert.equal(K.presets['铁壁'],'IRW');
+  assert.equal(K.presets['旋转木马'],'CRS');
+  assert.deepEqual(K.presetChoices,pairs.map(([name,short])=>[name,name+' · '+short]));
+  const g=game(), team=g.team;
+  for (const [name,short] of pairs) {
+    assert.equal(K.isPreset(name,short),true);
+    assert.equal(K.isPreset(name,short.toLowerCase()),false);
+    assert.equal(K.isPreset(name+'队',short),false);
+    S.identity(g,{name,short,shape:'shield',emblem:'wolf',color:'#ff9c1a'});
+    for (const [key,field,expected] of [['clubName','name',name],['clubShort','short',short]]) {
+      assert.equal(S.read(g,['summary',key]),expected);
+      assert.equal(S.read(g,['state','teams',g.teamId,field]),expected);
+      assert.equal(team[field],expected);
+    }
+  }
+  assert.equal(K.isPreset('零度','GLX'),false);
+  assert.equal(K.isPreset('constructor','ZRO'),false);
+  assert.match(K.nameWarning.intro,/登录 B 站/);
+  assert.match(K.nameWarning.browser,/已登录 B 站 App.*在该浏览器里登录 B 站/);
+  assert.match(K.nameWarning.risk,/跨设备导入/);
+});
+
 function openingRecord(config, count, bet = false) {
   const settings = {region:'cn', name:'零度', short:'ZRO', color:'#ff9c1a', emblem:'wolf',
     shape:'shield', difficulty:'normal', capacity:count > 8 ? 12 : 8, config};

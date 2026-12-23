@@ -42,16 +42,13 @@ def toy_page(page, modules):
     source.target = '_blank';
     source.rel = 'noopener noreferrer';""",
         """source = el('span', '', '英雄头像来自《守望先锋》官网');""")
-    page = fill(page, "自定义队名和简称须通过游戏的名称检测。检测暂不可用时，可以选择游戏预设。",
-                "生成存档时，仅将自定义队名和简称提交给 B 站检测。请先登录 B 站，也可以直接选择预设队名。")
     page = fill(page, "在导入云存档码时需要联网，编辑器会向游戏云服务器取回存档。长存档码的导入、修改和导出不需要联网，均在本地完成。",
                 "导入云码时，仅向原游戏云服务发送你填写的 10 位云码。长码导入、编辑和导出均在本地完成。自定义队名和简称由 B 站检测。")
     # Run after replacement confirmation with the exact, normalized values used
     # to create the save. Neither file import nor cloud import uses this path.
     generate = "loadCareer(create(settings, roster, seed));"
     modules["career.js"] = fill(modules["career.js"], generate,
-        """if (!$('career-preset').value || !Object.hasOwn(presets, settings.name) ||
-            presets[settings.name] !== settings.short) {
+        """if (!$('career-preset').value || !isPreset(settings.name, settings.short)) {
           await ToyInputSafety.checkTeam(settings.name, settings.short);
         }
         """ + generate)

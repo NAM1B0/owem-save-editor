@@ -311,12 +311,11 @@ const Extras = (() => {
     const t = g.team,
       K = CareerSetup;
     const { body, tag } = panel(area, 'team', g.clubName);
-    const presets = Object.entries(K.presets);
     const pre = select(
       body,
       '队名预设',
-      [['', '自定义'], ...presets.map(([a, b]) => [a, a + ' · ' + b])],
-      K.presets[t.name] === t.short ? t.name : ''
+      [['', '自定义'], ...K.presetChoices],
+      K.isPreset(t.name, t.short) ? t.name : ''
     );
     const text = (label, start, len) => {
       const x = el('input');
@@ -327,13 +326,25 @@ const Extras = (() => {
     };
     const name = text('战队名称', t.name, 16),
       short = text('战队简称', t.short, 6);
+    const toy = typeof ToyInputSafety !== 'undefined';
+    const warning = note('', true);
+    K.renderNameWarning(warning, toy ? '应用时会将自定义队名和简称提交给 B 站检测。' : '');
+    warning.setAttribute('role','status');
+    warning.hidden = !!pre.value;
+    body.append(warning);
+    function syncPreset() {
+      const n = name.value.trim(), abbr = short.value.trim().toUpperCase();
+      pre.value = K.isPreset(n, abbr) ? n : '';
+      warning.hidden = !!pre.value;
+    }
     pre.onchange = () => {
       if (pre.value) {
         name.value = pre.value;
         short.value = K.presets[pre.value];
       }
+      warning.hidden = !!pre.value;
     };
-    name.oninput = short.oninput = () => (pre.value = '');
+    name.oninput = short.oninput = syncPreset;
     const emblem = select(
       body,
       '队徽图案',
@@ -345,10 +356,7 @@ const Extras = (() => {
     color.type = 'color';
     color.value = t.color || '#ff9c1a';
     row(body, '战队主色', color);
-    const toy = typeof ToyInputSafety !== 'undefined';
-    body.append(
-      note('只更新本队和存档摘要，保留原赛区和历史文字。' + (toy ? '自定义队名和简称须提交 B 站检测。' : ''))
-    );
+    body.append(note('只更新本队和存档摘要，保留原赛区和历史文字。'));
     const submit = button('应用战队信息', async () => {
       const info = {
         name: name.value.trim(),
@@ -359,7 +367,7 @@ const Extras = (() => {
       };
       submit.disabled = true;
       try {
-        if (toy && (!Object.hasOwn(K.presets, info.name) || K.presets[info.name] !== info.short)) {
+        if (toy && !K.isPreset(info.name, info.short)) {
           msg('正在检测队名和简称…');
           await ToyInputSafety.checkTeam(info.name, info.short);
         }
@@ -367,6 +375,7 @@ const Extras = (() => {
         S.identity(g, info);
         tag.textContent = name.value = info.name;
         short.value = info.short;
+        syncPreset();
         changed();
         msg('已应用，请导出存档。');
         const meta = document.querySelector('#screen .meta strong');

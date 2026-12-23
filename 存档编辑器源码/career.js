@@ -18,11 +18,30 @@ const CareerSetup = (() => {
     bolt: ['闪电', '⚡'], crown: ['王冠', '👑'], valkyrie: ['女武神', '🪽'], kirin: ['麒麟', '✨']
   };
   const shapes = { shield: '盾牌', hex: '六边形', round: '圆章', diamond: '菱形' };
-  const presets = {
-    零度: 'ZRO', 摩天轮: 'FRW', 山海经: 'SHJ', 号角: 'BGL', 灯塔: 'LHS',
-    海盐: 'SLT', 橘子海: 'ORS', 薄荷: 'MIN', 大熊座: 'URS', 风车: 'WML',
-    极夜: 'PNT', 霓虹: 'NEO', 锋芒: 'BLD', 钢铁洪流: 'STL', 量子跃迁: 'QNT'
+  // The game checks the exact name/short pair on import, including case.
+  const presets = Object.freeze({
+    长城守望者: 'GWG', 苍穹之刃: 'SKB', 破晓: 'DWN', 风暴之眼: 'EYE', 不夜城: 'NCT', 江南烟雨: 'JNR',
+    铁壁: 'IRW', 银河舰队: 'GLX', 雷霆之怒: 'THD', 深蓝: 'DPB', 烈风: 'GST', 星辰大海: 'SEA',
+    山海经: 'SHJ', 极夜: 'PNT', 霓虹: 'NEO', 锋芒: 'BLD', 钢铁洪流: 'STL', 量子跃迁: 'QNT',
+    零度: 'ZRO', 黑曜石: 'OBS', 琥珀: 'AMB', 流星雨: 'MTR', 天穹: 'SKY', 逆风翻盘: 'CMB',
+    满血复活: 'RSP', 一波推进: 'PSH', 绝地反击: 'CTR', 高地守卫: 'HGG', 午夜列车: 'MNX', 晚风: 'EVW',
+    灯塔: 'LHS', 火种: 'EMB', 远山: 'FAR', 北极星: 'PLR', 南十字: 'SCX', 白夜: 'WNT',
+    号角: 'BGL', 海盐: 'SLT', 橘子海: 'ORS', 薄荷: 'MIN', 大熊座: 'URS', 风车: 'WML',
+    摩天轮: 'FRW', 指南针: 'CMP', 纸飞机: 'PPL', 青柠: 'LIM', 回旋镖: 'BMR', 旋转木马: 'CRS'
+  });
+  const isPreset = (name, short) => Object.hasOwn(presets, name) && presets[name] === short;
+  const presetChoices = Object.entries(presets).map(([name, short]) => [name, name + ' · ' + short]);
+  const nameWarning = {
+    intro: '自定义队名或简称需通过游戏的名称检测，请在导入存档前登录 B 站。',
+    browser: '用浏览器打开游戏时，即使已登录 B 站 App，也要在该浏览器里登录 B 站。',
+    risk: '检测失败可能影响跨设备导入，建议成对使用预设队名和简称。'
   };
+  function renderNameWarning(target, toyNotice = '') {
+    const emphasis = document.createElement('strong');
+    emphasis.className = 'team-browser-login';
+    emphasis.textContent = nameWarning.browser;
+    target.replaceChildren(nameWarning.intro, emphasis, nameWarning.risk + toyNotice);
+  }
   let data;
 
   function opening() {
@@ -445,12 +464,16 @@ const CareerSetup = (() => {
     }
     for (const [id, [label]] of Object.entries(emblems)) $('career-emblem').add(new Option(label, id));
     for (const [id, label] of Object.entries(shapes)) $('career-shape').add(new Option(label, id));
-    for (const [name, short] of Object.entries(presets)) $('career-preset').add(new Option(name + ' · ' + short, name));
-    $('career-preset').add(new Option('自定义名称', ''));
-    $('career-preset').onchange = () => {
-      const name = $('career-preset').value;
+    const preset = $('career-preset'), nameNote = $('career-name-note');
+    for (const [name, label] of presetChoices) preset.add(new Option(label, name));
+    preset.add(new Option('自定义名称', ''));
+    preset.value = $('career-name').value;
+    renderNameWarning(nameNote, document.documentElement.hasAttribute('data-toy-package')
+      ? '生成存档时，仅将自定义队名和简称提交给 B 站检测。' : '');
+    preset.onchange = () => {
+      const name = preset.value;
       $('career-name').readOnly = $('career-short').readOnly = !!name;
-      $('career-name-note').hidden = !!name;
+      nameNote.hidden = !!name;
       if (name) {
         $('career-name').value = name;
         $('career-short').value = presets[name];
@@ -535,7 +558,7 @@ const CareerSetup = (() => {
     return ({'A()':'AST','C()':'CEL','O()':'OZE','ZG()':'ZG'})[t?.short] || t?.short || '';
   }
   return {mount, create, teamShort, presets, emblems, shapes, regions, info:()=>opening().info, funding, ability, gameHash, overseasMultiplier, isDomestic, lastDeal,
-    contractPriorities, openingSalary, starters, relations: () => opening().relations,
+    contractPriorities, openingSalary, starters, presetChoices, isPreset, nameWarning, renderNameWarning, relations: () => opening().relations,
     isFirstWeek(s) {
       const initial = opening().base.state;
       return s.week === 1 && s.phase === initial.phase && s.date === initial.date && s.season === initial.season;
